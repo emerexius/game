@@ -2649,6 +2649,63 @@ body.cldrag,body.cldrag *{cursor:grabbing!important;user-select:none!important}
 .rtabs .rtab em{min-width:20px}
 .rtab.on{transform:translateX(18px) rotate(0)!important}
 </style>
+<style id="solo2">
+/* Play Solo: two boxes; the one under the cursor grows and shows everything about its mode, the other folds to a strip */
+.rg-two2{position:absolute;left:150px;right:150px;top:245px;height:720px;display:flex;gap:26px}
+.rg-box{position:relative;flex:1 1 0;min-width:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:34px 0 0;text-align:center;border:3px solid #7b5a37;outline:2px solid #140a05;outline-offset:-10px;background:linear-gradient(rgba(34,20,11,.92),rgba(12,7,3,.97));color:#f4deb0;box-shadow:0 14px 40px rgba(0,0,0,.8);transition:flex-grow .55s cubic-bezier(.3,.9,.25,1),border-color .3s,box-shadow .3s;cursor:default}
+.rg-two2:hover .rg-box{flex-grow:.42}
+.rg-two2 .rg-box:hover,.rg-two2 .rg-box:focus-within{flex-grow:4;border-color:#e0ac5e;box-shadow:0 20px 50px rgba(0,0,0,.85),0 0 60px rgba(255,170,70,.28);outline:2px solid #140a05}
+.rg-two2:has(.rg-box:focus-within) .rg-box:not(:focus-within){flex-grow:.42}
+.rg-box .ring{position:absolute;left:50%;top:26px;width:200px;height:200px;margin-left:-100px;border-radius:50%;border:1px solid rgba(200,150,80,.35);box-shadow:0 0 60px rgba(255,170,70,.08) inset;transition:border-color .3s,transform .5s,top .5s,width .5s,height .5s,margin-left .5s}
+.rg-box:hover .ring{border-color:rgba(255,200,120,.8);box-shadow:0 0 80px rgba(255,170,70,.3) inset,0 0 40px rgba(255,170,70,.2)}
+.rg-box img{position:relative;width:130px;height:130px;margin-top:62px;flex:none;filter:drop-shadow(0 0 18px rgba(255,170,70,.5)) invert(.86) sepia(.6);transition:width .5s,height .5s,margin .5s}
+.rg-box>b{position:relative;margin-top:22px;font:400 54px/1 "Prescription Display";letter-spacing:.08em;white-space:nowrap;text-shadow:0 3px 0 #000,0 0 26px rgba(255,170,70,.3);transition:font-size .5s}
+.rg-two2:hover .rg-box:not(:hover) img{width:84px;height:84px;margin-top:100px}
+.rg-two2:hover .rg-box:not(:hover) .ring{width:120px;height:120px;margin-left:-60px;top:84px}
+.rg-two2:hover .rg-box:not(:hover)>b{font-size:30px;white-space:normal;line-height:1.1;padding:0 10px}
+.rg-box .det{position:relative;width:700px;max-width:100%;flex:none;margin-top:18px;opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .2s,transform .2s;display:flex;flex-direction:column;align-items:center;gap:14px}
+.rg-box:hover .det,.rg-box:focus-within .det{opacity:1;pointer-events:auto;transform:none;transition:opacity .35s .3s,transform .35s .3s}
+.rg-box .det p{margin:0;font:italic 26px/1.3 "Prescription Display";color:#d9b676;max-width:620px}
+.rg-box .det em{font:italic 22px/1.2 "Prescription Display";color:#9a7a4c}
+.rg-box .rg-big{font:400 60px/1 "Prescription Display";letter-spacing:.06em;color:#ffd58a;text-shadow:0 0 24px rgba(255,170,70,.4)}
+.rg-fx{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font:400 27px/1.2 "Prescription Display";color:#f4deb0}
+.rg-fx b{font-weight:400;color:#caa56a;margin-right:10px;letter-spacing:.04em}
+.rg-fx b::after{content:":"}
+</style>
+<style id="solo3">
+/* Play Solo boxes, restyled: the Tavern is an aged notice pinned to the wall, the Machine is riveted iron in the dark */
+.rg-box{--np:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cfilter id='p' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.035 0.05' numOctaves='5' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 .38  0 0 0 0 .22  0 0 0 0 .07  0 0 0 1.5 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");--nw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.22 0.006' numOctaves='3' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .08  0 0 0 0 .04  0 0 0 0 .01  0 0 0 1.4 -.45'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");border:0;outline:0;padding-top:70px;justify-content:flex-start}
+.rg-box .ring,.rg-box>img{display:none}
+.rg-box .ghost{position:absolute;pointer-events:none;background-repeat:no-repeat;background-position:center;background-size:contain;transition:opacity .5s,transform .8s}
+.rg-box>b{font-size:64px;z-index:2;margin-top:0}
+.rg-box .det{z-index:3}
+/* Tavern: parchment */
+.rg-box.par{background:radial-gradient(ellipse 70% 50% at 18% 8%,rgba(235,205,140,.2),transparent 62%),radial-gradient(ellipse 60% 45% at 92% 100%,rgba(110,18,8,.5),transparent 70%),radial-gradient(ellipse at 50% 50%,transparent 38%,rgba(30,14,3,.72) 100%),var(--np),linear-gradient(135deg,#a98c58,#8a6c3a 55%,#6b5028);color:#25150a;border-radius:4px 9px 5px 11px;box-shadow:0 16px 36px rgba(0,0,0,.85),inset 0 0 90px rgba(40,20,4,.7)}
+.rg-box.par .ghost{right:-40px;bottom:-30px;width:520px;height:520px;opacity:.08;filter:invert(1) sepia(1) saturate(2.2) brightness(.35);mix-blend-mode:multiply}
+.rg-box.par>b{color:#1f1108;text-shadow:0 1px 0 rgba(220,190,130,.25);filter:url(#p-scratch)}
+.rg-box.par .det p{color:#33200d;font-style:italic}
+.rg-box.par .det em{color:#4a3418}
+.rg-box.par .rg-fx{color:#1f1108}.rg-box.par .rg-fx b{color:#6a0e07}
+.rg-box.par .rg-big{color:#6a0e07;text-shadow:0 1px 0 rgba(220,190,130,.25)}
+.rg-box.par .rg-btn{background:#7a1008;color:#f8e8c0;border:3px solid #2e1b0d;outline:2px solid rgba(255,225,160,.35);outline-offset:-8px;text-shadow:0 2px 0 #3a0a05}
+.rg-box.par .rg-btn:hover:not(:disabled){background:#9a1a10;border-color:#2e1b0d;box-shadow:0 10px 18px rgba(60,20,5,.5)}
+.rg-two2 .rg-box.par:hover,.rg-two2 .rg-box.par:focus-within{border:0;box-shadow:0 22px 50px rgba(0,0,0,.9),0 0 70px rgba(255,170,70,.25),inset 0 0 90px rgba(40,20,4,.65)}
+/* Machine: iron and dark wood */
+.rg-box.iron{background:radial-gradient(ellipse 70% 60% at 70% 30%,rgba(255,170,70,.16),transparent 70%),radial-gradient(ellipse at 50% 50%,transparent 50%,rgba(0,0,0,.65) 100%),var(--nw),linear-gradient(160deg,#2c1b10,#160c06 60%,#0c0603);border:4px solid #5a3a1c;border-radius:3px;box-shadow:0 16px 40px rgba(0,0,0,.9),inset 0 0 0 2px #140a05,inset 0 0 0 10px #2a1809,inset 0 0 60px rgba(0,0,0,.8)}
+.rg-box.iron .ghost{inset:0;opacity:.5;background-size:2081px 1446px;background-position:calc(100% + 1001px) -380px;filter:brightness(0);mix-blend-mode:normal;z-index:1}
+.rg-box.iron::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 60% 70% at 55% 45%,rgba(255,170,70,.4),rgba(200,110,40,.14) 55%,transparent 80%)}
+.rg-box.iron .rv{position:absolute;width:22px;height:22px;border-radius:50%;z-index:3;background:radial-gradient(circle at 34% 30%,#d9b27a 0,#8a6030 36%,#33200d 80%);box-shadow:0 2px 3px rgba(0,0,0,.8),inset 0 -2px 3px rgba(0,0,0,.5)}
+.rg-box.iron .rv.a{left:20px;top:20px}.rg-box.iron .rv.b{right:20px;top:20px}.rg-box.iron .rv.c{left:20px;bottom:20px}.rg-box.iron .rv.d{right:20px;bottom:20px}
+.rg-box.iron>b{z-index:3;color:#f2d9a0;text-shadow:0 3px 0 #000,0 0 30px rgba(255,160,60,.4)}
+.rg-box.iron .rg-btn{background:linear-gradient(#5a3418,#2a1409);border:3px solid #a8742f;outline:2px solid #140a05;outline-offset:-8px}
+.rg-two2 .rg-box.iron:hover,.rg-two2 .rg-box.iron:focus-within{border-color:#c8903e;box-shadow:0 22px 50px rgba(0,0,0,.9),0 0 70px rgba(255,150,50,.28),inset 0 0 0 2px #140a05,inset 0 0 0 10px #2a1809,inset 0 0 60px rgba(0,0,0,.7)}
+/* the folded strip: title runs down it */
+.rg-two2:hover .rg-box:not(:hover){padding-top:50px}
+.rg-two2:hover .rg-box:not(:hover)>b{writing-mode:vertical-rl;font-size:48px;line-height:1;padding:0;white-space:nowrap;letter-spacing:.14em;margin:0 auto}
+.rg-two2:hover .rg-box:not(:hover) .ghost{opacity:0}
+.rg-two2:hover .rg-box:not(:hover) .pin,.rg-two2:hover .rg-box:not(:hover) .rv{opacity:0}
+.rg-box .pin,.rg-box .rv{transition:opacity .3s}
+</style>
 </head>
 <!-- ===== Page body: header, the main screens (menu / builder / play / rules), then the overlays ===== -->
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="flamewarp" x="-25%" y="-20%" width="150%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.022 0.05" numOctaves="2" seed="4" result="n"><animate attributeName="baseFrequency" dur="3.6s" values="0.022 0.05;0.03 0.07;0.018 0.045;0.022 0.05" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
@@ -10700,12 +10757,25 @@ const tbl = m => `<div class="rg-tbl ${m || ""}"></div><div class="rg-grain"></d
 function choice(){
   openRoot();
   const sv = store.get(KEY), has = sv && sv.deck;
-  view(`${bg()}<div class="rg-h" style="top:110px">PLAY SOLO</div><div class="rg-sub" style="top:215px">Choose your table</div><div style="position:absolute;left:660px;right:660px;top:272px">${orn()}</div>
-  <div class="rg-two rg-fade" style="top:${has ? 340 : 380}px">
-   <button class="rg-opt" data-a="tavern"><span class="ring"></span><img src="art/Prescription_Icon_Respite.png" alt=""><b>The Tavern</b><span>A roguelike walk. Build a deck from the cards you win.</span></button>
-   <i class="rg-vsep"></i>
-   <button class="rg-opt" data-a="machine"><span class="ring"></span><img src="art/Prescription_Icon_Boss.png" alt=""><b>Vs. The Machine</b><span>One game against the AI with your equipped deck.</span></button></div>
-  ${has ? `<div style="position:absolute;left:0;right:0;top:880px;text-align:center" class="rg-fade"><button class="rg-btn" data-a="cont">${sv.bsave ? "Continue your battle" : "Continue your walk"} &middot; Fight ${(sv.depth || 0) + 1}</button></div>` : ""}
+  const cnt = d => Object.values(d || {}).reduce((t, x) => t + (+x || 0), 0);
+  let eq = "", ok = false;
+  try { eq = equipped && decks[equipped] ? equipped : ""; ok = !!eq && !deckProblems(eq).length; } catch (e){}
+  const tav = has
+    ? `<div class="rg-big">Encounter ${(sv.depth || 0) + 1}</div>
+       <ul class="rg-fx"><li><b>Act</b> ${sv.act || 1}</li><li><b>Tavernkeepers felled</b> ${sv.acts || 0}</li><li><b>Fights won</b> ${sv.fights || 0}</li><li><b>Deck</b> ${cnt(sv.deck)} cards</li></ul>
+       <p>${sv.bsave ? "A battle is saved mid-fight. You pick it up on your turn." : "You are between fights, on the map."} Each Tavernkeeper you fell makes every patron stronger.</p>
+       <button class="rg-btn" data-a="cont">${sv.bsave ? "Continue your battle" : "Continue the run"}</button>
+       <em>To start over, choose Abandon the walk from the map.</em>`
+    : `<p>A roguelike walk through the Tavern. Pick a starting deck, fight patrons, and win cards to build it up as you go.</p>
+       <ul class="rg-fx"><li>One run at a time, saved as you go</li><li>A Tavernkeeper waits at the end of each act</li><li>Every Tavernkeeper you fell gives patrons more innate enchantments</li></ul>
+       <button class="rg-btn" data-a="prefab">Begin a run</button>`;
+  const mac = `<p>One game against the AI, played with your equipped deck. No walk, no rewards.</p>
+       <ul class="rg-fx"><li><b>Deck</b> ${eq ? esc(eq) + " &middot; " + cnt(decks[eq]) + " cards" : "none equipped"}</li><li><b>Status</b> ${ok ? "Ready to play" : eq ? "Not ready (open the Deck Builder)" : "Equip a deck first"}</li></ul>
+       <button class="rg-btn" data-a="machine">Play</button>`;
+  view(`${bg()}<div class="rg-h" style="top:90px">PLAY SOLO</div><div class="rg-sub" style="top:195px">Choose your table</div>
+  <div class="rg-two2 rg-fade">
+   <div class="rg-box par" tabindex="0"><i class="ghost" style="background-image:url(art/Prescription_Icon_Respite.png)"></i><i class="pin" style="left:22px;top:22px"></i><i class="pin" style="right:22px;top:22px"></i><i class="pin" style="left:22px;bottom:22px"></i><i class="pin" style="right:22px;bottom:22px"></i><b>The Tavern</b><div class="det">${tav}</div></div>
+   <div class="rg-box iron" tabindex="0"><i class="ghost" style="background-image:url(art/The_Machine.png)"></i><i class="rv a"></i><i class="rv b"></i><i class="rv c"></i><i class="rv d"></i><b>Vs. The Machine</b><div class="det">${mac}</div></div></div>
   <div style="position:absolute;left:70px;bottom:50px"><button class="rg-btn sm" data-a="back">&larr; Back</button></div>`);
 }
 function prefab(){
@@ -10973,10 +11043,10 @@ function buildDeck(p, depth, boss){
 RG.buildDeck = buildDeck;
 /* ---------- innate enchantments on opposing decks ----------
    `bosses` is the number of Tavernkeepers already felled, so facing the 5th boss it is 4. Expected extras per character:
-   E(b) = (phi^(b/2) - 1) / phi  (phi = 1.618), which is exactly 1 at b=4 (the 5th boss), 2 at b=6 (the 7th boss) and 3.6 at b=8 (the 9th boss),
-   then keeps multiplying: about 6.2 at b=10 and 10 at b=12.
+   E(b) = 2^(b/2) - 1, which is exactly 1 at b=2 (the 3rd boss, so every card has at least one extra), 3 at b=4, 7 at b=6 and 15 (capped at 14) at b=8.
+   It doubles every two bosses, so each act is a big jump. Patrons in the act before a boss use the same number as that boss.
    Each character gets floor(E) of them for certain, plus one more with the leftover chance, so every card has at least floor(E). Which ones suit the card and the deck. */
-const EXTRA_CAP = 14, PHI = (1 + Math.sqrt(5)) / 2, extraRate = b => b <= 0 ? 0 : (Math.pow(PHI, b / 2) - 1) / PHI;
+const EXTRA_CAP = 14, extraRate = b => b <= 0 ? 0 : Math.pow(2, b / 2) - 1;
 RG.extraRate = extraRate;
 const RED_EN = ["Bloodlust", "Adrenaline", "Gruesome"], GREEN_EN = ["Toxic", "Defender", "Undead"], UTIL_EN = { Swift: 1, Shield: 1, Flight: .8, Reach: .8, Parallel: .7, Merciless: .8, Terror: .6 };
 function enchantDeck(deck, bosses, rnd){
