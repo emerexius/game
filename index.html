@@ -2706,6 +2706,17 @@ body.cldrag,body.cldrag *{cursor:grabbing!important;user-select:none!important}
 .rg-two2:hover .rg-box:not(:hover) .pin,.rg-two2:hover .rg-box:not(:hover) .rv{opacity:0}
 .rg-box .pin,.rg-box .rv{transition:opacity .3s}
 </style>
+<style id="ench2">
+/* enchantment icons on board cards: small, wrap into a second column if there are many, and each on a pale chip so dark ones stay visible */
+.ebox{top:4px;left:4px;flex-direction:column;flex-wrap:wrap;align-content:flex-start;gap:2px;max-height:196px;max-width:none}
+.ebox i{pointer-events:auto;cursor:help;position:relative;gap:1px;padding:1px 2px 1px 1px;border-radius:11px;background:radial-gradient(circle at 35% 30%,rgba(255,250,232,.95),rgba(240,225,185,.82) 70%,rgba(200,170,110,.7));box-shadow:0 1px 3px rgba(0,0,0,.65),0 0 0 1px rgba(60,35,10,.55)}
+.ebox i img{height:17px;max-width:19px;filter:drop-shadow(0 0 1px rgba(0,0,0,.5))}
+.ebox i b{font-size:11px;color:#2e1b0d;text-shadow:none;font-weight:800;padding-right:1px}
+.ebox i:hover{filter:brightness(1.08);z-index:2}
+</style>
+<style id="zapcss">
+.bzap{position:fixed;left:0;top:0;z-index:10056;pointer-events:none;overflow:visible;filter:drop-shadow(0 0 6px rgba(255,235,60,.9)) drop-shadow(0 0 14px rgba(255,200,40,.6));mix-blend-mode:screen}
+</style>
 </head>
 <!-- ===== Page body: header, the main screens (menu / builder / play / rules), then the overlays ===== -->
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="flamewarp" x="-25%" y="-20%" width="150%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.022 0.05" numOctaves="2" seed="4" result="n"><animate attributeName="baseFrequency" dur="3.6s" values="0.022 0.05;0.03 0.07;0.018 0.045;0.022 0.05" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
@@ -3230,7 +3241,7 @@ const ENCH = {
   Terror: "On kill, steal a copy of the felled character instead of banishing it. Its prescriptions and enchantments are banished. Stacks: each copy of Terror steals one more copy.",
   Toxic: "Increases Attack by Green Point amount. Stacks: each copy adds it again.",
   Aquatic: "When this character attacks it dives instead: it cannot be attacked, attack or block until it resurfaces at the start of its owner's next turn, when it strikes directly. Only submerged Aquatic cards can block it. Stacking adds nothing.",
-  Conduit: "When this character is blocked, it also deals its Red Points as extra damage to every other opposing character, divided among them. Each takes at least 1 damage. Does not apply Conditions. Stacks: the minimum damage is +1 per extra stack.",
+  Conduit: "In a clash, this character's damage is split between the clashed card and its neighbours: 1 stack = 2 targets, 2 stacks = 3 targets, and so on. The clashed card takes the biggest share, plus any share with no neighbour to hit. Does nothing against unblocked attacks. Stacks: each copy adds a target.",
   Undead: "On defeat, turns into Green Point amount of Zombie Squirrels, which return to your hand. Stacks: each copy adds that many again."
 };
 
@@ -3572,7 +3583,7 @@ function eboxHTML(e){
   if (!e || e.dying) return "";
   const o = effOf(e), ens = asArr(o.innate_enchantment); if (!ens.length) return "";
   const n = o.en_n || {};
-  return `<span class="ebox" title="Enchantments: ${esc(ens.map(x => x + ((n[x] || 1) > 1 ? " ×" + n[x] : "")).join(", "))}">${ens.map(x => `<i style="--ac:${ENCOL[x] || "#f0c060"}"><img src="${ENSYM(x)}" alt="${esc(x)}" draggable="false" onerror="this.replaceWith(document.createTextNode(this.alt))">${(n[x] || 1) > 1 ? `<b>×${n[x]}</b>` : ""}</i>`).join("")}</span>`;
+  return `<span class="ebox" title="Enchantments: ${esc(ens.map(x => x + ((n[x] || 1) > 1 ? " ×" + n[x] : "")).join(", "))}">${ens.map(x => `<i data-ench="${esc(x)}" style="--ac:${ENCOL[x] || "#f0c060"}"><img src="${ENSYM(x)}" alt="${esc(x)}" draggable="false" onerror="this.replaceWith(document.createTextNode(this.alt))">${(n[x] || 1) > 1 ? `<b>×${n[x]}</b>` : ""}</i>`).join("")}</span>`;
 }
 
 // State of the Gloom overlay animation for a slot.
@@ -4388,9 +4399,20 @@ function simulate(att, asg, mine, theirs, theirPer){
     let rawB = a.atk, rawA = b.atk, note = "";
     if (aSw){ rawA = Math.ceil(rawA / 2); note += ` Swift: ${nm(B)}'s damage to ${nm(A)} is halved.`; }
     if (bSw){ rawB = Math.ceil(rawB / 2); note += ` Swift: ${nm(A)}'s damage to ${nm(B)} is halved.`; }
-    // Conduit: when the attacker is blocked, it also deals its Red Points as extra damage to every OTHER opposing character, divided among them (each takes at least 1, plus 1 more for every extra stack). No Conditions. Worked out below, after the clash itself.
+    // Conduit: the damage is divided over the clashed card and its neighbours (1 stack = 2 targets, 2 stacks = 3...). The clashed card takes the biggest share, and any share with no neighbour to hit stays with it.
     const arcs = [];
-    const conduitN = (a.o.en_n || {}).Conduit || 0;
+    const cdt = (S, dmg, srcE, srcOwn, dstE, dstOwn) => {
+      const n = (S.o.en_n || {}).Conduit || 0; if (!n || dmg <= 0) return dmg;
+      const parts = Array.from({ length: n + 1 }, (_, q) => Math.floor(dmg / (n + 1)) + (q < dmg % (n + 1) ? 1 : 0));
+      const board = dstOwn ? mine : theirs, ix = board.findIndex(x => x.uid === dstE.uid);
+      const adj = [ix - 1, ix + 1].map(q => board[q]).filter(x => x && !x.dying && byId[x.id] && gOf(x.id) === "character" && !R.dead.has(x.uid));
+      let main = parts[0];
+      parts.slice(1).forEach((pn, q) => { if (adj[q]){ arcs.push({ e: adj[q], n: pn, src: srcE, srcOwn, srcS: S, dstOwn }); if (cur && pn > 0) (cur.arcFx = cur.arcFx || []).push({ f: dstE.uid, t: adj[q].uid, n: pn }); } else main += pn; });
+      note += ` Conduit: ${nm(srcE)}'s ${dmg} damage splits ${parts.join("/")}.`;
+      return main;
+    };
+    rawB = cdt(a, rawB, A, true, B, false);
+    rawA = cdt(b, rawA, B, false, A, true);
     R.lines.push(`${nm(A)} (ATK ${a.atk}, HP ${a.hp}) clashed with ${nm(B)} (ATK ${b.atk}, HP ${b.hp}).${note}`);
     // Poison: overflow damage goes to the points ticker instead of being absorbed.
     let toB = rawB, toA = rawA;
@@ -4421,14 +4443,6 @@ function simulate(att, asg, mine, theirs, theirPer){
     addC(b.o, B, A, true, toA);
     if (toB > 0 && toB >= b.hp) kill(A, true, B, false, a);
     if (toA > 0 && toA >= a.hp) kill(B, false, A, true, b);
-    if (conduitN > 0){
-      const others = theirs.filter(x => x.uid !== B.uid && !x.dying && byId[x.id] && gOf(x.id) === "character" && !R.dead.has(x.uid));
-      if (others.length){
-        const red = Math.max(0, a.red || 0), base = Math.floor(red / others.length), extra = red % others.length;
-        others.forEach((x, q) => { const share = base + (q < extra ? 1 : 0); arcs.push({ e: x, n: Math.max(conduitN, share), src: A, srcOwn: true, srcS: a, dstOwn: false }); });
-        R.lines.push(`Conduit: ${nm(A)} was blocked and sends ${red} Red damage across ${others.length} other card${others.length === 1 ? "" : "s"} (at least ${conduitN} each).`);
-      }
-    }
     arcs.forEach(x => {
       if (R.dead.has(x.e.uid) || x.n <= 0) return;
       deal(x.e, x.dstOwn, x.n); cr(x.src.uid, x.n);
@@ -4493,6 +4507,23 @@ function playBattle(evs, flip, endFn){
   const ctr = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
   const num = (txt, x, y, cls) => { const n = add(document.createElement("div")); n.className = "bnum " + (cls || ""); n.textContent = txt; n.style.left = (x - 20) + "px"; n.style.top = (y - 20) + "px"; ani(n, [{ transform: "translateY(10px) scale(.6)", opacity: 0 }, { transform: "translateY(-6px) scale(1.25)", opacity: 1, offset: .25 }, { transform: "translateY(-46px) scale(1)", opacity: 1, offset: .8 }, { transform: "translateY(-58px) scale(1)", opacity: 0 }], { duration: 1500, easing: "ease-out" }); return n; };
   const ring = (x, y, w) => { const d = 50 + w * 110, r = add(document.createElement("div")); r.className = "bring"; r.style.cssText = `left:${x - d / 2}px;top:${y - d / 2}px;width:${d}px;height:${d}px`; ani(r, [{ transform: "scale(.2)", opacity: 1 }, { transform: "scale(1.15)", opacity: 0 }], { duration: 480, easing: "ease-out" }); };
+  // zap: an electric arc between two points, redrawn a few times so it crackles, with a flash where it lands. Used by Conduit.
+  const zap = (x1, y1, x2, y2) => {
+    const sv = add(document.createElementNS("http://www.w3.org/2000/svg", "svg")); sv.setAttribute("class", "bzap"); sv.setAttribute("width", innerWidth); sv.setAttribute("height", innerHeight);
+    const L = [["rgba(255,233,46,.38)", 16], ["#fff27a", 6], ["#ffffff", 2.4]].map(([c, w]) => { const pa = document.createElementNS("http://www.w3.org/2000/svg", "path"); pa.setAttribute("fill", "none"); pa.setAttribute("stroke", c); pa.setAttribute("stroke-width", w); pa.setAttribute("stroke-linecap", "round"); pa.setAttribute("stroke-linejoin", "round"); sv.appendChild(pa); return pa; });
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, segs = Math.max(6, Math.round(len / 28));
+    const draw = () => {
+      let d = `M${x1},${y1}`;
+      for (let i = 1; i < segs; i++){ const t = i / segs, o = (Math.random() - .5) * Math.min(46, len * .28); d += ` L${x1 + dx * t + nx * o},${y1 + dy * t + ny * o}`; }
+      d += ` L${x2},${y2}`;
+      const b = Math.floor(segs / 2), t = b / segs, o = (Math.random() - .5) * 20, bo = (Math.random() < .5 ? -1 : 1) * (26 + Math.random() * 30);
+      d += ` M${x1 + dx * t + nx * o},${y1 + dy * t + ny * o} l${nx * bo + dx / len * 22},${ny * bo + dy / len * 22}`;
+      L.forEach(pa => pa.setAttribute("d", d));
+    };
+    draw(); flash(x1, y1, 70, "rgba(255,240,90,.85)", 240); flash(x2, y2, 110, "rgba(255,240,90,.95)", 300); sparks(x2, y2, 10, 30, Math.PI, undefined);
+    let k = 0; const iv = setInterval(() => { if (++k > 5 || A.skip){ clearInterval(iv); return; } draw(); sv.style.opacity = k % 2 ? ".7" : "1"; }, 62 / A.sp);
+    ani(sv, [{ opacity: 1 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 430 });
+  };
   const shake = (el, w) => { const a = 3 + w * 13; return ani(el, [{ translate: "0 0" }, { translate: `${-a}px ${a / 3}px` }, { translate: `${a}px ${-a / 3}px` }, { translate: `${-a * .6}px 0` }, { translate: `${a * .4}px 0` }, { translate: "0 0" }], { duration: 360 + w * 160, fill: "none" }); };
   const nameOf = u => { const el = A.map[u]; return el ? (el.querySelector(".nm") || {}).textContent || "" : ""; };
   const setBan = (s, k, n) => {
@@ -4705,6 +4736,13 @@ function playBattle(evs, flip, endFn){
         if (!st.spill && s.dead.includes(st.u)) slot.classList.add("ko");
         if (s.conds[st.u]) s.conds[st.u].forEach((c, q) => num(c, tx, ty + 14 + q * 24, "cd"));
         if (s.k === "clash" && st.back > 0 && s.conds[s.a]) s.conds[s.a].forEach((c, q) => num(c, ctr(px.p.getBoundingClientRect()).x, ctr(px.p.getBoundingClientRect()).y + 30 + q * 24, "cd"));
+        // Conduit: the hit card sends a bolt to each neighbour that shares the damage (one bolt per direction)
+        if (s.k === "clash" && s.arcFx && s.arcFx.length){
+          const at = u => { if (u === s.a) return ctr(px.p.getBoundingClientRect()); const el = A.map[u]; if (!el) return null; return ctr((el.querySelector(".c.main") || el).getBoundingClientRect()); };
+          let any = false;
+          s.arcFx.forEach(f => { const p1 = at(f.f), p2 = at(f.t); if (!p1 || !p2) return; any = true; zap(p1.x, p1.y, p2.x, p2.y); num(`−${f.n}`, p2.x, p2.y - 20); const te = A.map[f.t]; if (te){ shake(te, .6); te.classList.add("bhit"); setTimeout(() => te.classList.remove("bhit"), 700 / A.sp); if (s.dead.includes(f.t)) te.classList.add("ko"); } });
+          if (any){ sfxPlay("impact"); await sleep(460); }
+        }
       }
       hit++;
       if (big) await bigFX(tx, ty, st.area ? tk : st.dmg);
@@ -8071,6 +8109,10 @@ document.addEventListener("mouseover", e => {
   const c = e.target.closest && e.target.closest("[data-ench]");
   const name = c && c.dataset.ench;
   if (!name || !ENCH[name]) return hideTip();
+  showEnchTip(c, name);
+});
+// Show an enchantment's description next to an element (hover on cards, click on the icons shown on board cards).
+function showEnchTip(c, name){
   etip.innerHTML = `<b>${esc(name)}</b><span>${esc(ENCH[name])}</span>`;
   etip.classList.add("on");
   const r = c.getBoundingClientRect(), w = etip.offsetWidth, h = etip.offsetHeight;
@@ -8078,7 +8120,14 @@ document.addEventListener("mouseover", e => {
   let y = r.bottom + 8;
   if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 8);
   etip.style.left = x + "px"; etip.style.top = y + "px";
-});
+}
+// Clicking an enchantment icon on a card opens its description (and does not click the card underneath).
+document.addEventListener("click", e => {
+  const i = e.target.closest && e.target.closest(".ebox i[data-ench]");
+  if (!i) return;
+  e.stopPropagation(); e.preventDefault();
+  const name = i.dataset.ench; if (ENCH[name]) showEnchTip(i, name);
+}, true);
 document.addEventListener("mouseleave", hideTip);
 window.addEventListener("scroll", hideTip, true);
 document.addEventListener("click", hideTip);
