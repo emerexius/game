@@ -2707,11 +2707,11 @@ body.cldrag,body.cldrag *{cursor:grabbing!important;user-select:none!important}
 .rg-box .pin,.rg-box .rv{transition:opacity .3s}
 </style>
 <style id="ench2">
-/* enchantment icons on board cards: small, wrap into a second column if there are many, and each on a pale chip so dark ones stay visible */
-.ebox{top:4px;left:4px;flex-direction:column;flex-wrap:wrap;align-content:flex-start;gap:2px;max-height:196px;max-width:none}
-.ebox i{pointer-events:auto;cursor:help;position:relative;gap:1px;padding:1px 2px 1px 1px;border-radius:11px;background:radial-gradient(circle at 35% 30%,rgba(255,250,232,.95),rgba(240,225,185,.82) 70%,rgba(200,170,110,.7));box-shadow:0 1px 3px rgba(0,0,0,.65),0 0 0 1px rgba(60,35,10,.55)}
-.ebox i img{height:17px;max-width:19px;filter:drop-shadow(0 0 1px rgba(0,0,0,.5))}
-.ebox i b{font-size:11px;color:#2e1b0d;text-shadow:none;font-weight:800;padding-right:1px}
+/* enchantment icons on board cards: small fixed circles on a pale chip so dark ones stay visible; wrap into more columns if many */
+.ebox{top:4px;left:4px;flex-direction:column;flex-wrap:wrap;align-content:flex-start;gap:3px;max-height:196px;max-width:none}
+.ebox i{pointer-events:auto;cursor:help;position:relative;flex:0 0 auto;box-sizing:border-box;width:22px;height:22px;padding:0;gap:0;justify-content:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,250,232,.95),rgba(240,225,185,.85) 70%,rgba(200,170,110,.75));box-shadow:0 1px 3px rgba(0,0,0,.65),0 0 0 1px rgba(60,35,10,.55)}
+.ebox i img{width:15px;height:15px;max-width:15px;object-fit:contain;filter:drop-shadow(0 0 1px rgba(0,0,0,.5))}
+.ebox i b{position:absolute;right:-3px;bottom:-3px;min-width:12px;height:12px;line-height:12px;text-align:center;border-radius:6px;background:#2e1b0d;color:#fff1c8;font-size:9px;font-weight:800;padding:0 2px;text-shadow:none;box-sizing:border-box}
 .ebox i:hover{filter:brightness(1.08);z-index:2}
 </style>
 <style id="zapcss">
@@ -4741,7 +4741,7 @@ function playBattle(evs, flip, endFn){
           const at = u => { if (u === s.a) return ctr(px.p.getBoundingClientRect()); const el = A.map[u]; if (!el) return null; return ctr((el.querySelector(".c.main") || el).getBoundingClientRect()); };
           let any = false;
           s.arcFx.forEach(f => { const p1 = at(f.f), p2 = at(f.t); if (!p1 || !p2) return; any = true; zap(p1.x, p1.y, p2.x, p2.y); num(`−${f.n}`, p2.x, p2.y - 20); const te = A.map[f.t]; if (te){ shake(te, .6); te.classList.add("bhit"); setTimeout(() => te.classList.remove("bhit"), 700 / A.sp); if (s.dead.includes(f.t)) te.classList.add("ko"); } });
-          if (any){ sfxPlay("impact"); await sleep(460); }
+          if (any){ await sleep(460); }
         }
       }
       hit++;
