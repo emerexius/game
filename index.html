@@ -2614,6 +2614,41 @@ body.cldrag,body.cldrag *{cursor:grabbing!important;user-select:none!important}
 #machine .mhint{left:0;width:1920px;top:1050px;text-align:center;color:#a98a5c;font:italic 18px var(--serif);opacity:.8}
 @media(prefers-reduced-motion:reduce){#machine *{animation:none!important}}
 </style>
+<style id="ui2">
+/* Deck builder: top bar controls, cut from paper and stamped in ink instead of plain outlined boxes */
+.bn-tools{gap:16px;right:150px}
+#bmsg{right:150px}
+#q{min-width:240px;font-size:32px;padding:0 10px;border-bottom:0;background:linear-gradient(180deg,rgba(255,246,214,.22),rgba(120,80,25,.16));box-shadow:inset 0 -4px 0 #2e1b0d,inset 0 2px 8px rgba(80,45,10,.28);border-radius:4px 4px 0 0}
+#q:focus{outline:none;background:linear-gradient(180deg,rgba(255,250,228,.4),rgba(120,80,25,.1));box-shadow:inset 0 -4px 0 #8e1a12,inset 0 2px 8px rgba(80,45,10,.2)}
+.bnd .chips#stars{gap:0;padding:0;filter:drop-shadow(0 4px 4px rgba(50,25,5,.45))}
+.bnd .chips#stars button{position:relative;height:46px;min-width:52px;padding:0 12px;margin-left:-6px;font:700 22px/46px var(--display);letter-spacing:.04em;color:#3a2410;border:0;border-radius:0;
+  background:linear-gradient(180deg,rgba(255,252,236,.55),rgba(255,252,236,0) 55%,rgba(110,75,25,.22)),var(--np),#e2cd9b;clip-path:polygon(6% 4%,100% 0,95% 100%,0 94%);transition:transform .16s,color .16s,background-color .16s}
+.bnd .chips#stars button:first-child{margin-left:0;padding:0 16px;clip-path:polygon(0 6%,98% 0,94% 100%,3% 96%)}
+.bnd .chips#stars button:nth-child(even){clip-path:polygon(4% 0,97% 6%,100% 100%,0 96%);background-color:#d8c08a}
+.bnd .chips#stars button:hover{transform:translateY(-3px) rotate(-1deg);color:#a8130a;z-index:2}
+.bnd .chips#stars button.on{color:#f8e8c0;background:radial-gradient(ellipse at 30% 20%,rgba(255,120,90,.35),transparent 60%),var(--np),#8e1a12;z-index:1;text-shadow:0 1px 0 #3a0a05;box-shadow:none}
+#clear{position:relative;height:46px;padding:0 14px;font:700 19px/40px var(--display);letter-spacing:.04em;white-space:nowrap;text-transform:uppercase;color:#8e1a12;background:transparent;border:3px solid #8e1a12;border-radius:5px 9px 6px 8px;outline:2px solid rgba(142,26,18,.45);outline-offset:3px;transform:rotate(-1.6deg);filter:url(#p-scratch);transition:background .15s,color .15s,transform .15s}
+#clear:hover{background:#8e1a12;color:#f8e8c0;transform:rotate(0) scale(1.04)}
+#colbtn{position:relative;height:50px;padding:0 24px 0 20px;font:700 21px/50px var(--display);letter-spacing:.03em;flex:none;color:#f0d9a0;border:0;border-radius:3px 12px 12px 3px;
+  background:linear-gradient(180deg,rgba(255,225,150,.18),rgba(0,0,0,0) 40%,rgba(0,0,0,.3)),var(--nw),#2a160a;box-shadow:0 5px 7px rgba(40,20,5,.5),inset 0 0 0 2px rgba(240,200,120,.35),inset 0 0 14px rgba(0,0,0,.55);clip-path:polygon(0 0,94% 0,100% 50%,94% 100%,0 100%);
+  transition:transform .16s,box-shadow .16s,color .16s}
+#colbtn::before{content:"";position:absolute;left:8px;top:8px;bottom:8px;width:0;border-left:2px dashed rgba(240,200,120,.4)}
+#colbtn b{margin-left:8px;padding:0 0 0 8px;position:relative;color:#ffd77a;font-weight:700;opacity:1}
+#colbtn:hover{color:#fff1c8;transform:translateY(-3px);box-shadow:0 9px 11px rgba(40,20,5,.5),inset 0 0 0 2px rgba(255,215,130,.6),inset 0 0 18px rgba(255,170,60,.25)}
+#colbtn.on{color:#ffd77a}
+/* the global dust-mote rule (.st) was catching the star line on card names */
+#build .meta .st{position:static;display:block;width:auto;height:auto;margin:0;opacity:1;min-height:17px}
+/* side tabs sit fully on screen */
+.bn-tabs button,.bn-tabs button:hover,.bn-tabs button.on{translate:0 0}
+.bn-tabs button{width:188px;font-size:21px;padding-left:34px;white-space:nowrap;overflow:hidden}
+.bn-tabs button.on{font-size:22px;translate:-6px 0}
+.bn-tabs button:hover{translate:-4px 0}
+/* How To Play: tabs keep long titles inside, and the active one slides less */
+.rtabs{width:222px}
+.rtabs .rtab button{font-size:24px;gap:7px}
+.rtabs .rtab em{min-width:20px}
+.rtab.on{transform:translateX(18px) rotate(0)!important}
+</style>
 </head>
 <!-- ===== Page body: header, the main screens (menu / builder / play / rules), then the overlays ===== -->
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="flamewarp" x="-25%" y="-20%" width="150%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.022 0.05" numOctaves="2" seed="4" result="n"><animate attributeName="baseFrequency" dur="3.6s" values="0.022 0.05;0.03 0.07;0.018 0.045;0.022 0.05" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
@@ -9574,7 +9609,7 @@ const RL = { ch: 0, pts: 0, coinR: 0, coin: "", step: -1, blk: [1, 1, 0], ups: 3
 const RLSTEPS = [["Passive", "Gain 1 Blood."], ["Draw", "Draw 1 Character, 1 Other card, or take 1 extra Blood."], ["Play", "Play any number of cards you can afford."], ["Attack?", "Send Characters in, or abstain."], ["Block", "The opponent may block."], ["After combat", "Conditions take effect."]];
 function rlScene(){
   const el = $("#rules"); if (el.querySelector(".pboard")) return;
-  el.innerHTML = scShell(`<div class="parch ppro prl"><div class="pbg"></div>${scCreases}<i class="crease tm"></i><i class="crease bm"></i>${scPins(true)}<div class="sdyn" id="rldyn"></div></div><div class="pfslips rtabs" id="rlslips"></div>`);
+  el.innerHTML = scShell(`<div class="parch ppro prl"><div class="pbg"></div>${scCreases}<i class="crease tm"></i><i class="crease bm"></i>${scPins()}<div class="sdyn" id="rldyn"></div></div><div class="pfslips rtabs" id="rlslips"></div>`);
 }
 const rlCard = (cls, t, s, x) => `<div class="rlc ${cls}${x ? " " + x : ""}">${t}${s ? `<small>${s}</small>` : ""}</div>`;
 function rlPage(k){
