@@ -2717,6 +2717,33 @@ body.cldrag,body.cldrag *{cursor:grabbing!important;user-select:none!important}
 <style id="zapcss">
 .bzap{position:fixed;left:0;top:0;z-index:10056;pointer-events:none;overflow:visible;filter:drop-shadow(0 0 6px rgba(255,235,60,.9)) drop-shadow(0 0 14px rgba(255,200,40,.6));mix-blend-mode:screen}
 </style>
+<style id="ench3">
+/* innate enchantments: bare glowing symbols hanging off the card's left edge, in as many columns as needed */
+.ebox{position:absolute;top:3%;left:auto;right:90%;bottom:auto;width:var(--w,27%);height:auto;max-width:none;max-height:none;display:grid;grid-template-columns:repeat(var(--c,1),1fr);grid-template-rows:repeat(var(--r,1),auto);grid-auto-flow:column;direction:rtl;gap:0;z-index:7;pointer-events:none}
+.ebox i{position:relative;display:block;direction:ltr;width:100%;height:0;padding:0 0 100%;border:0;border-radius:0;background:none;box-shadow:none;pointer-events:auto;cursor:help;gap:0}
+.ebox i::before{content:"";position:absolute;inset:-6%;border-radius:50%;background:radial-gradient(closest-side,var(--ac),transparent);opacity:.8;filter:blur(2px);pointer-events:none}
+.ebox i img{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;position:absolute;left:0;top:0;display:block;width:100%;height:100%;max-width:none;object-fit:contain;filter:drop-shadow(0 0 3px var(--ac)) drop-shadow(0 1px 2px #000)}
+.c.main,.hand>.c{overflow:visible}
+.ebox i b{position:absolute;right:-2px;bottom:-2px;min-width:13px;height:13px;line-height:13px;padding:0 2px;border-radius:7px;background:#1f130a;color:#fff1c8;font-size:9px;font-weight:800;text-align:center;text-shadow:none;box-sizing:border-box;box-shadow:0 0 0 1px rgba(255,241,200,.4)}
+.ebox i:hover{filter:brightness(1.15);z-index:2}
+/* playable hand cards: lifted a little and glowing in their type's colour (only on your own turn) */
+.hand>.c.pl{--pg:255,255,255}
+.hand>.c.pl-enchantment{--pg:255,105,200}
+.hand>.c.pl-infliction{--pg:70,225,95}
+.hand>.c.pl-prescription{--pg:70,160,255}
+.hand>.c.pl-envision{--pg:255,150,40}
+.acenter .hand>.c.pl,body.fit .acenter .hand>.c.pl{transform:translateY(calc(var(--ty,0px) - 18px)) rotate(var(--rot,0))}
+.hand>.c .ebox{z-index:9}
+.hand>.c.pl>.plg{display:block;position:absolute;inset:-1px;border-radius:9px;pointer-events:none;z-index:8;box-shadow:0 0 0 2px rgba(var(--pg),.9),0 0 14px 3px rgba(var(--pg),.65),0 0 30px 6px rgba(var(--pg),.35);animation:plglow 2.4s ease-in-out infinite}
+@keyframes plglow{0%,100%{opacity:.78}50%{opacity:1}}
+</style>
+<style id="sorc2">
+#scs .scwarn{display:block;margin-top:8px;font-style:normal;color:#ff9d8a;text-shadow:0 0 14px rgba(255,70,50,.55),0 2px 6px #000}
+#scwarn{position:absolute;left:90px;top:96px;width:690px;text-align:right;font-size:31px;line-height:1.25;letter-spacing:.04em;color:#ff9d8a;text-shadow:0 0 16px rgba(255,70,50,.6),0 2px 6px #000;transition:opacity .6s;pointer-events:none}
+#scstatin .scw{font:400 24px "Prescription Display";letter-spacing:.08em;color:#8a1208;white-space:nowrap;margin-left:14px;padding-left:18px;border-left:2px solid rgba(60,30,8,.4)}
+#scstatin .scw.ok{color:#16500d}
+#scdone{z-index:41}
+</style>
 </head>
 <!-- ===== Page body: header, the main screens (menu / builder / play / rules), then the overlays ===== -->
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="flamewarp" x="-25%" y="-20%" width="150%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.022 0.05" numOctaves="2" seed="4" result="n"><animate attributeName="baseFrequency" dur="3.6s" values="0.022 0.05;0.03 0.07;0.018 0.045;0.022 0.05" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
@@ -3418,7 +3445,9 @@ const subCanBlk = o => !!(o && o.sub && ((o.innate_enchantment || []).includes("
 function effOf(e){
   // c = the base card. Cleanse switches off attachments and conditions.
   const c = byId[e.id], cl = hasInf(e, "cleanse"), atts = cl ? [] : e.att.map(a => byId[a]).filter(Boolean), o = {};
-  const cd = cl ? [] : (e.cond || []), strip = cd.includes("Sickly");
+  const imm0 = cl ? [] : [...atts.flatMap(p => asArr(p.condition_invulnerability)), ...asArr(e.imm)].map(cnorm);
+  // Conditions the card is immune to never count, even if one is still stuck on it (e.g. Sugar put it there before Super Vac).
+  const cd = cl ? [] : (e.cond || []).filter(n => !imm0.includes(cnorm(n))), strip = cd.includes("Sickly");
   // presc: total of one stat granted by attached prescriptions.
   const presc = k => atts.reduce((t,p) => t + (p.type === "prescription" ? (+p[k] || 0) : 0), 0);
   // Base stats plus prescriptions.
@@ -3554,15 +3583,29 @@ function sbHTML(e){
 }
 
 // HTML for one card in the hand / discard / builder.
+// Can this hand card be played right now? Only true during my own turn, and only when nothing is blocking it (cost, no target, field full...).
+function handPlayable(id, i){
+  try {
+    if (!play || SIM || !canAct() || (inGame() && net.g.who !== me())) return false;
+    if (play.tgt || play.pick || play.cast || play.cl || play.atkSel || play.ts || play.em) return false;
+    if (costLack(id, "hand")) return false;
+    const c = byId[id];
+    if (isAttach(id)) return hasChar() && play.inplay.some(e => gOf(e.id) === "character" && !e.dying && e.att.length < MAX_ATT);
+    if (gOf(id) === "character") return charCount() < maxChars();
+    if (c.type === "infliction") return inflKey(id) === "eviscerate" ? !play.evisc : !!tgtAny(id);
+    if (c.type === "envision") return !envCheck(id, "hand", i);
+    return true;
+  } catch (_) { return false; }
+}
 function cardHTML(id, i, zone, g, o = {}){
   const c = byId[id], t = c.tier || 0;
   const fresh = zone === "hand" && play.fresh && i >= play.fresh.from;
   const no = play.shake && play.shake.zone === zone && play.shake.i === i;
   const fx = no ? "fx-no" : fresh ? (t === 3 ? "fx-pop fx-sheen fx-glow" : t === 2 ? "fx-pop fx-sheen" : "fx-pop") : "";
   const sparks = (fresh && t === 3) ? Array.from({length: 9}, () => `<i class="sp" style="--x:${Math.random()*88|0}%;--y:${Math.random()*88|0}%;--d:${(Math.random()*0.9).toFixed(2)}s"></i>`).join("") : "";
-  return `<div class="c click ${o.main ? "main" : ""} ${t === 3 ? "t3" : ""} ${fx}" data-zone="${zone}" data-i="${i}" ${g ? `data-g="${g}"` : ""} ${c.type === "enchantment" ? `data-ench="${esc(c.name)}"` : ""} tabindex="0" role="button" aria-label="${esc(c.name)}">
+  return `<div class="c click ${o.main ? "main" : ""} ${t === 3 ? "t3" : ""} ${fx}${o.pl ? " pl pl-" + c.type : ""}" data-zone="${zone}" data-i="${i}" ${g ? `data-g="${g}"` : ""} ${c.type === "enchantment" ? `data-ench="${esc(c.name)}"` : ""} tabindex="0" role="button" aria-label="${esc(c.name)}">
     <div class="im"><img src="${esc(img(c))}" alt="${esc(c.name)}">${sparks}</div>${o.n ? `<span class="badge${o.cb ? " sh" : ""}" title="Attached cards">+${o.n}</span>` : ""}${packSur(id, zone) ? `<span class="badge bb" title="Pack surcharge: +${packSur(id, zone)} Blood for each Pack card in play">+${packSur(id, zone)} Blood</span>` : ""}
-    <div class="meta"><span class="nm">${esc(c.name)}</span></div>${o.sb || ""}${o.cb || ""}</div>`;
+    <div class="meta"><span class="nm">${esc(c.name)}</span></div>${o.sb || ""}${o.cb || ""}${o.pl ? '<span class="plg"></span>' : ""}</div>`;
 }
 
 // Small chips for a card's conditions, with x2/x3 counts.
@@ -3578,12 +3621,13 @@ function cboxHTML(e, i){
   return `<span class="cbox" role="button" tabindex="0" data-cbox="${i}" title="Conditions: ${esc(cd.join(", "))}" aria-label="Show conditions">${condChips(cd)}</span>`;
 }
 
-// Every enchantment on a character (innate, attached or learned) as small gold chips on its card, so they can be read at a glance.
+// Every enchantment on a character (innate, attached or learned) as bare glowing symbols hanging off the left edge of its card (like the seal in the Sorcerer scene), so they can be read at a glance. Many enchantments wrap into extra columns and shrink so all of them fit.
 function eboxHTML(e){
   if (!e || e.dying) return "";
   const o = effOf(e), ens = asArr(o.innate_enchantment); if (!ens.length) return "";
   const n = o.en_n || {};
-  return `<span class="ebox" title="Enchantments: ${esc(ens.map(x => x + ((n[x] || 1) > 1 ? " ×" + n[x] : "")).join(", "))}">${ens.map(x => `<i data-ench="${esc(x)}" style="--ac:${ENCOL[x] || "#f0c060"}"><img src="${ENSYM(x)}" alt="${esc(x)}" draggable="false" onerror="this.replaceWith(document.createTextNode(this.alt))">${(n[x] || 1) > 1 ? `<b>×${n[x]}</b>` : ""}</i>`).join("")}</span>`;
+  const cols = Math.min(3, Math.ceil(ens.length / 6)), rows = Math.ceil(ens.length / cols), s = Math.min(.27 - (cols - 1) * .025, 1.3 / rows);
+  return `<span class="ebox" style="--c:${cols};--r:${rows};--w:${(cols * s * 100).toFixed(1)}%" title="Enchantments: ${esc(ens.map(x => x + ((n[x] || 1) > 1 ? " ×" + n[x] : "")).join(", "))}">${ens.map(x => `<i data-ench="${esc(x)}" style="--ac:${ENCOL[x] || "#f0c060"}"><img src="${ENSYM(x)}" alt="${esc(x)}" draggable="false" onerror="this.replaceWith(document.createTextNode(this.alt))">${(n[x] || 1) > 1 ? `<b>×${n[x]}</b>` : ""}</i>`).join("")}</span>`;
 }
 
 // State of the Gloom overlay animation for a slot.
@@ -5307,7 +5351,7 @@ function renderPlay(){
         ${pilesHTML()}
         <div class="fieldrow"><div class="table">${play.inplay.map((e,i) => slotHTML(e,i)).join("")}${eslots(play.inplay.length)}</div></div>
       </div>
-      <div class="hand" id="myhand">${play.hand.map((id,i) => cardHTML(id,i,"hand")).join("") || `<span class="empty">Your hand is empty. Click a deck to draw.</span>`}</div>
+      <div class="hand" id="myhand">${play.hand.map((id,i) => cardHTML(id,i,"hand",null,{ pl: handPlayable(id,i), cb: gOf(id) === "character" ? eboxHTML({ id, att: [], cond: [], inf: [], uid: -1 }) : "" })).join("") || `<span class="empty">Your hand is empty. Click a deck to draw.</span>`}</div>
     </div>
     <div class="tbarrow" id="turnrow"></div>
     ${tsShow() ? `<div class="tsmsg"><b>Your turn</b><span>Draw a card from a deck, or take <em>+1 Blood</em></span><small>Hover the decks or the blood well to see what you get</small></div>` : ""}
@@ -8792,11 +8836,16 @@ function aiStep(){
   }
   if (net.g.who !== me() || net.g.paused) return;
   if (play.cast) return;
-  if (play.inplay.some(e => e.dying)) return;
+  if (play.inplay.some(e => e.dying)){
+    // A death animation that never resolved (timer lost while the bot frame was hidden) must not freeze the turn.
+    const k = play.inplay.findIndex(e => e.dying && Date.now() - e.dying > DEATH_MS + 2500);
+    if (k >= 0){ console.warn("AI: stale dying entry resolved"); resolveDeath(k); renderPlay(); }
+    return;
+  }
   if (play.cl){ aiSettleCl(); renderPlay(); aiPause(300); return; }
   if (play.em){ aiSettleEm(); renderPlay(); aiPause(300); return; }
   if (play.ts){ aiTurnStart(); aiPause(600); return; }
-  if (play.turnN !== net.g.n) return;
+  if (play.turnN !== net.g.n){ if (!AI.tnT || AI.tnT.n !== net.g.n) AI.tnT = { n: net.g.n, t: Date.now() }; if (Date.now() - AI.tnT.t > 4000){ console.warn("AI: turn start never ran, starting it"); beginMyTurn(); } return; }
   if (!AI.plan || AI.plan.n !== net.g.n){
     const pre = aiPre();
     if (pre){ aiDo(pre); renderPlay(); aiPause(550); return; }
@@ -8862,6 +8911,8 @@ function aiWatch(){
     if (cb && cb.role === "def" && cb.phase === "pick"){ cb.asg = cb.att.map(() => null); cb.phase = "wait"; sendCmd(cb.from, { k: "def", asg: cb.asg }); renderPlay(); return; }
     if (cb) return;
     play.cast = null; closeAct();
+    for (let k = play.inplay.length - 1; k >= 0; k--) if (play.inplay[k].dying) resolveDeath(k);
+    if (play.turnN !== net.g.n) beginMyTurn();
     if (play.cl){ aiSettleCl(); } if (play.em){ aiSettleEm(); }
     const pl = AI.plan;
     if (AI.stalls === 1 && !(pl && pl.n === net.g.n && pl.done)){ AI.plan = null; AI.next = 0; renderPlay(); return; }
@@ -8877,6 +8928,9 @@ function aiTick(){
   catch (err){
     console.error("AI error", err);
     AI.plan = null; AI.next = Date.now() + 1500;
+    // One error is retried (re-plan from scratch); only a repeat within the same turn gives up the turn.
+    const en = inGame() ? net.g.n : -1;
+    if (AI.errN !== en){ AI.errN = en; return; }
     try { if (inGame() && net.g.who === me() && !net.cb && !play.ts && !play.cast){ AI.plan = { n: net.g.n, acts: [], extra: [], i: 0, done: true }; endTurn(); } } catch(_){}
   }
   finally { AI.busy = false; }
@@ -10736,8 +10790,8 @@ const TYPES = { character: "Character", prescription: "Prescription", enchantmen
 const ICON = { patron: "Patron", respite: "Respite", sorcerer: "Card", gamble: "Sacrifice_", observer: "Observer", boss: "Boss" };
 const NAME = { patron: "Patron", respite: "Respite", sorcerer: "Sorcerer", gamble: "Gamble", observer: "The Observer", boss: "Boss" };
 const SZ = { patron: [118, 118], respite: [108, 108], sorcerer: [114, 114], gamble: [72, 122], observer: [156, 112], boss: [210, 210] };
-const DESC = { patron: "A combat encounter. Win and choose from the cards in their deck.", respite: "Trade up to three of your cards for ones from the shelf.", sorcerer: "Choose one of two enchantments for five of your characters.", gamble: "Offer up a card for a chance at the type of card you want.", observer: "Duplicate a card at a cost, or sacrifice three for one you have never held.", boss: "A powerful opponent with an incredible deck." };
-const FLAV = { respite: "A quiet table in the corner. The keeper has a shelf of odds and ends. Trade up to three of your cards for what is on it.", sorcerer: "A hooded figure lays out two enchantments. Take one, and five of your characters will carry it for the rest of the walk.", gamble: "A dagger slides across the table. Offer a card, name what you want, and let the table decide.", observer: "Something old watches from the end of the bar. It can make a second of any card you hold, but it always takes its share." };
+const DESC = { patron: "A combat encounter. Win and choose from the cards in their deck.", respite: "Trade up to three of your cards for ones from the shelf.", sorcerer: "Pick an enchantment card and enchant your characters with it. Each use has a 20% chance to destroy it.", gamble: "Offer up a card for a chance at the type of card you want.", observer: "Duplicate a card at a cost, or sacrifice three for one you have never held.", boss: "A powerful opponent with an incredible deck." };
+const FLAV = { respite: "A quiet table in the corner. The keeper has a shelf of odds and ends. Trade up to three of your cards for what is on it.", sorcerer: "A hooded figure will work an enchantment onto your characters, but the magic is not kind.", gamble: "A dagger slides across the table. Offer a card, name what you want, and let the table decide.", observer: "Something old watches from the end of the bar. It can make a second of any card you hold, but it always takes its share." };
 const BTN = { patron: "Face them", boss: "Take your seat", respite: "Sit down", sorcerer: "Approach", gamble: "Make a wager", observer: "Meet its gaze" };
 
 /* ---------- helpers ---------- */
@@ -11747,6 +11801,7 @@ function respite(n){
 /* ---------- sorcerer ---------- */
 // Enchantments that may be put on a character more than once. The rest can only be carried once.
 const STACKS = new Set(["Adrenaline", "Bloodlust", "Defender", "Gruesome", "Parallel", "Shield", "Terror", "Toxic", "Undead"]);
+const SC_RISK = .2; // chance the enchantment card is lost each time the Sorcerer uses it
 const hasEn = (id, nm) => asArr(byId[id].innate_enchantment).includes(nm);
 // Can this enchantment still go on at least one character in the deck?
 const enchUsable = nm => STACKS.has(nm) || Object.keys(D()).some(id => isChar(id) && !hasEn(id, nm));
@@ -11767,29 +11822,30 @@ function scStat(id, nm){
   return { lbl: S.lbl, now, nw: now + S.by, add: S.by, pt: S.pt };
 }
 function sorcerer(n){
-  const all = cards.filter(c => c.type === "enchantment" && !c.token && !c.rogue).map(c => c.enchantment_add || c.name), usable = all.filter(enchUsable),
-    names = usable.length ? usable : all, recent = RG.st.scSeen || [], fresh = names.filter(x => !recent.includes(x));
-  // Enchantments offered at the last few sorcerers are set aside, so the same ones do not keep coming back.
-  const pick = shuffle((fresh.length >= 2 ? fresh : names).slice()).slice(0, 2);
-  RG.st.scSeen = [...recent, ...pick].slice(-6); persist();
-  const sc = RG.sc = { node: n, pick, busy: false, phase: 0 };
+  // The enchantment cards in your own deck (one per kind) that at least one character can still take.
+  const pick = []; Object.keys(D()).forEach(id => { const c = byId[id]; if (c && c.type === "enchantment" && !c.token){ const nm = c.enchantment_add || c.name; if (ENCH[nm] && !pick.includes(nm) && enchUsable(nm)) pick.push(nm); } });
+  const m = pick.length, sp = Math.min(430, 1560 / Math.max(1, m)), capS = Math.min(.9, (sp - 14) / 410), symS = Math.min(1, sp / 330);
+  const sc = RG.sc = { node: n, pick, busy: false, phase: 0, n: 0, capS, symS };
   const r = txRng(7), motes = Array.from({ length: 34 }, () => ({ x: r() * 1920, y: r() * 1080, r: r() * 2.2 + .6, vx: (r() - .5) * 10, vy: -r() * 18 - 4, ph: r() * 6.28, h: r() < .5 ? 262 : 215 }));
   let ticks = ""; for (let i = 0; i < 48; i++){ const a = i * 7.5 * Math.PI / 180, r1 = i % 4 ? 92 : 88, r2 = 98; ticks += `<line x1="${100 + r1 * Math.cos(a)}" y1="${100 + r1 * Math.sin(a)}" x2="${100 + r2 * Math.cos(a)}" y2="${100 + r2 * Math.sin(a)}"/>`; }
-  const xs = pick.length < 2 ? [960] : [805, 1115], cx = pick.length < 2 ? [960] : [725, 1195];
+  const xs = pick.map((_, i) => 960 + (i - (m - 1) / 2) * sp), cx = xs;
   view(txScene("sc", { pre: `<div class="tx-lamp lampA"></div><div class="tx-lamp lampB"></div><div class="fog f1"></div><div class="fog f2"></div><canvas class="tx-fx" id="scmotes" width="1920" height="1080" style="z-index:1"></canvas>`, html: `
    <div class="tx-h" id="sct" style="top:70px;font-size:80px;transition:opacity 1s">THE SORCERER</div>
-   <div class="tx-sub" id="scs" style="top:182px;transition:opacity 1s">Choose one enchantment. Five of your characters will carry it until the walk ends.</div>
+   <div class="tx-sub" id="scs" style="top:182px;transition:opacity 1s">${m ? `Choose an enchantment card. It is the only one you can use here.` : `You carry no enchantment card the Sorcerer can work with.`}</div>
+   <div id="scwarn" style="opacity:0">&#9888; 20% chance the card is destroyed each use</div>
    <div class="tc back tpc" id="scbk" style="--w:320"><div class="gl"></div><div class="sig"><i></i><svg viewBox="0 0 200 200" fill="none" stroke="currentColor"><circle cx="100" cy="100" r="96" stroke-width="1.5"/><circle cx="100" cy="100" r="88" stroke-width=".8" stroke-dasharray="2 5"/><g stroke-width="1.4">${ticks}</g></svg><img id="scsym" alt=""></div></div>
    <div id="scoffs">${pick.map((nm, i) => `<div class="tpc scoff" data-a="ench" data-n="${esc(nm)}" data-i="${i}" style="--x:${xs[i]};--y:610;--s:0;--ac:${ENCOL[nm] || "#bd82ff"};opacity:0"><i></i><img src="${ENSYM(nm)}" alt="${esc(nm)}" draggable="false"></div>` +
-     txPaper({ cls: "sccap", data: `data-i="${i}"`, x: cx[i], y: 900, s: .9, r: i ? 1.6 : -1.8, w: 410, h: 190, seed: 61 + i, k: .6, tl: 150, tr: i ? 2 : -3 }, `<b>${esc(nm.toUpperCase())}</b><p>${esc(ENCH[nm] || "")}</p>`).replace('style="', 'style="opacity:0;')).join("")}</div>
+     txPaper({ cls: "sccap", data: `data-i="${i}"`, x: cx[i], y: 900, s: capS * .9, r: i % 2 ? 1.6 : -1.8, w: 410, h: 190, seed: 61 + i, k: .6, tl: 150, tr: i % 2 ? 2 : -3 }, `<b>${esc(nm.toUpperCase())}</b><p>${esc(ENCH[nm] || "")}</p>`).replace('style="', 'style="opacity:0;')).join("")}</div>
    <div id="sccv"></div>
    <div class="tp scarrow" id="scal" style="left:150px">&lsaquo;</div><div class="tp scarrow" id="scar" style="right:150px">&rsaquo;</div>
    <div id="scstat" style="opacity:0"><div class="tp"></div><div id="scstatin"></div></div>
    <div id="schov"></div>
    <div id="scedesc"></div><div id="scslots"></div><div id="sccnt" style="opacity:0"></div>
-   <button class="tbtn red" id="sccf" data-a="scgo">CONFIRM</button>
+   <button class="tbtn red" id="sccf" data-a="scgo">ENCHANT</button>
+   <button class="tbtn sm" id="scdone" data-a="scleave" style="--x:960;--y:1010">WALK ON</button>
    <div id="scrite"></div><canvas class="tx-fx" id="scrfx" width="960" height="540" style="z-index:42"></canvas><div id="scend"></div><div id="scflash"></div>` }));
   const sceneEl = stage.querySelector(".tx");
+  if (m !== 2) txSet($r("#scbk"), { y: 410, s: .45 }); // keep the card back clear of the offered symbols
   // drifting motes
   const cv = $r("#scmotes"), cx2 = cv.getContext("2d"); let last = 0;
   (function f(t){ if (!txLive(cv)) return; const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; cx2.clearRect(0, 0, 1920, 1080);
@@ -11797,21 +11853,23 @@ function sorcerer(n){
       const a = .35 + .35 * Math.sin(t / 600 + p.ph), g = cx2.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 6); g.addColorStop(0, `hsla(${p.h},90%,75%,${a})`); g.addColorStop(1, "hsla(250,90%,60%,0)"); cx2.fillStyle = g; cx2.beginPath(); cx2.arc(p.x, p.y, p.r * 6, 0, 7); cx2.fill(); }
     requestAnimationFrame(f); })(0);
   txWearAll();
-  stage.querySelectorAll(".scoff").forEach((o, i) => setTimeout(() => { if (txLive(o)){ txSet(o, { s: 1 }); o.style.opacity = 1; } }, 900 + i * 350));
-  stage.querySelectorAll(".sccap").forEach((o, i) => setTimeout(() => { if (txLive(o)){ txSet(o, { s: 1 }); o.style.opacity = 1; } }, 1300 + i * 350));
+  stage.querySelectorAll(".scoff").forEach((o, i) => setTimeout(() => { if (txLive(o)){ txSet(o, { s: symS }); o.style.opacity = 1; } }, 900 + i * 350));
+  stage.querySelectorAll(".sccap").forEach((o, i) => setTimeout(() => { if (txLive(o)){ txSet(o, { s: capS }); o.style.opacity = 1; } }, 1300 + i * 350));
 }
+// Move / relabel the Sorcerer's leave button (s = 0 hides it).
+function scDone(label, x, y, s = 1){ const b = $r("#scdone"); if (!b) return; if (label) b.textContent = label; b.style.setProperty("--x", x); b.style.setProperty("--y", y); b.style.setProperty("--s", s); }
 async function sorcererPick(nm){
   const sc = RG.sc; if (!sc || sc.busy || sc.phase) return; sc.busy = true; sc.phase = 1; stage.querySelector(".tx").classList.add("chosen");
   const idx = sc.pick.indexOf(nm), col = ENCOL[nm] || "#bd82ff", scene = stage.querySelector(".tx"), bk = $r("#scbk");
   const live = () => RG.sc === sc && txLive(bk);
-  scene.style.setProperty("--ac", col); bk.style.setProperty("--ac", col);
+  scene.style.setProperty("--ac", col); bk.style.setProperty("--ac", col); txSet(bk, { y: 520, s: 1 });
   stage.querySelectorAll(".scoff").forEach((o, k) => { if (k !== idx) o.classList.add("out"); });
   stage.querySelectorAll(".sccap").forEach((c, k) => { if (k !== idx) c.classList.add("out"); });
-  $r("#sct").style.opacity = $r("#scs").style.opacity = 0;
+  $r("#sct").style.opacity = $r("#scs").style.opacity = 0; scDone("", 960, 1010, 0);
   const o = stage.querySelectorAll(".scoff")[idx], cap = stage.querySelectorAll(".sccap")[idx];
   // inventory of characters that can take it
   const inst = obInst().filter(isChar);
-  const ok = id => STACKS.has(nm) || !hasEn(id, nm), list = inst.map((id, i) => i).filter(i => ok(inst[i])), cnt = Math.min(5, list.length);
+  const ok = id => STACKS.has(nm) || !hasEn(id, nm), list = inst.map((id, i) => i).filter(i => ok(inst[i])), cnt = Math.min(1, list.length);
   Object.assign(sc, { nm, inst, list, cnt, ok, sel: [], cur: Math.min(1, Math.max(0, list.length - 1)), col });
   await txSleep(350); if (!live()) return;
   txSet(o, { x: 960, y: 520, s: .8 }); cap.style.opacity = 0;
@@ -11820,11 +11878,11 @@ async function sorcererPick(nm){
   await txSleep(2300); if (!live()) return;
   if (!cnt){
     $r("#scedesc").innerHTML = `<b>${esc(nm.toUpperCase())}</b>None of your characters can take it.`; $r("#scedesc").style.setProperty("--ac", col); $r("#scedesc").style.opacity = 1;
-    stage.querySelector(".tx").insertAdjacentHTML("beforeend", `<button class="tbtn sm" data-a="scleave" style="--x:960;--y:900">WALK ON</button>`); sc.busy = false; return;
+    scDone("WALK ON", 960, 900); sc.busy = false; return;
   }
   txSet(bk, { y: 188, s: .56 });
   const ed = $r("#scedesc"); ed.innerHTML = `<b>${esc(nm.toUpperCase())}</b>${esc(ENCH[nm] || "")}`; ed.style.setProperty("--ac", col); ed.style.opacity = 1;
-  scBuildCv(); $r("#scal").style.display = $r("#scar").style.display = "flex"; scSlots();
+  scBuildCv(); $r("#scal").style.display = $r("#scar").style.display = "flex"; scSlots(); $r("#scwarn").style.opacity = 1; scDone("DONE", 200, 990);
   $r("#scstat").style.opacity = 1; $r("#sccnt").style.opacity = 1; sc.phase = 2; sc.busy = false;
   sc.key = e => { if (RG.sc !== sc || !txLive(bk)) return document.removeEventListener("keydown", sc.key); if (sc.phase !== 2) return;
     if (e.key === "ArrowLeft") $r("#scal").click(); if (e.key === "ArrowRight") $r("#scar").click(); if (e.key === " " || e.key === "Enter"){ e.preventDefault(); scToggle(sc.cur); } };
@@ -11846,9 +11904,9 @@ function scLayout(){
     el.style.transform = `translateX(${Math.sign(d) * (a ? (a === 1 ? 330 : 330 + (a - 1) * 210) : 0)}px) translateZ(${-a * 170}px) rotateY(${-Math.sign(d) * Math.min(a, 1) * 38}deg)`;
     el.style.opacity = a > 3 ? 0 : 1; el.style.filter = `brightness(${1 - .2 * a})`; el.style.zIndex = 100 - a; el.style.pointerEvents = a > 3 ? "none" : "auto"; el.classList.toggle("sel", sc.sel.includes(k)); });
   const id = sc.inst[sc.list[sc.cur]], c = byId[id], st = scStat(id, sc.nm), box = $r("#scstatin");
-  if (st && st.add > 0) box.innerHTML = `<div class="lb">${st.lbl}</div><div class="ch"><small>NOW</small><b>${st.now}</b></div><div class="ar">&rarr;</div><div class="ch hi"><small>WITH ${esc(sc.nm.toUpperCase())}</small><b>${st.nw}</b></div><div class="dl">+${st.add}</div><div class="why">${esc(c.name)} has ${st.add} ${st.pt} Point${st.add === 1 ? "" : "s"}</div>`;
-  else if (st) box.innerHTML = `<div class="lb">${esc(c.name.toUpperCase())}</div><div class="why" style="font-size:25px">${esc(c.name)} has no ${st.pt} Points, so ${esc(sc.nm)} adds nothing to its numbers.</div>`;
-  else box.innerHTML = `<div class="lb">${esc(c.name.toUpperCase())}</div><div class="why" style="font-size:25px">Numbers stay the same. It gains ${esc(sc.nm)}.</div>`;
+  if (st && st.add > 0) box.innerHTML = `<div class="lb">${st.lbl}</div><div class="ch"><small>NOW</small><b>${st.now}</b></div><div class="ar">&rarr;</div><div class="ch hi"><small>WITH ${esc(sc.nm.toUpperCase())}</small><b>${st.nw}</b></div><div class="dl">+${st.add}</div><div class="why">+${st.add} ${st.pt}</div>`;
+  else if (st) box.innerHTML = `<div class="lb">${esc(c.name.toUpperCase())}</div><div class="why" style="font-size:25px">No ${st.pt} Points: only adds ${esc(sc.nm)}.</div>`;
+  else box.innerHTML = `<div class="lb">${esc(c.name.toUpperCase())}</div><div class="why" style="font-size:25px">Numbers unchanged. Gains ${esc(sc.nm)}.</div>`;
 }
 // Hovering a card in the Sorcerer's row shows everything about it: all its stats, enchantments and conditions.
 function scHover(id){
@@ -11859,24 +11917,29 @@ function scHover(id){
 }
 function scToggle(k){
   const sc = RG.sc; if (!sc || sc.phase !== 2) return;
-  if (sc.sel.includes(k)) sc.sel = sc.sel.filter(x => x !== k); else if (sc.sel.length < sc.cnt) sc.sel.push(k); else return;
+  if (sc.sel.includes(k)) sc.sel = sc.sel.filter(x => x !== k); else if (sc.cnt === 1) sc.sel = [k]; else if (sc.sel.length < sc.cnt) sc.sel.push(k); else return;
   scLayout(); scSlots();
 }
 function scSlots(){
   const sc = RG.sc, box = $r("#scslots"); box.innerHTML = "";
   for (let k = 0; k < sc.cnt; k++){ const f = sc.sel[k] != null; box.insertAdjacentHTML("beforeend", `<div class="scslot${f ? " f" : ""}" style="left:${960 + (k - (sc.cnt - 1) / 2) * 96}px;--ac:${sc.col}">${f ? `<img src="${art(sc.inst[sc.list[sc.sel[k]]])}" alt="">` : ""}</div>`); }
-  $r("#sccnt").textContent = `${sc.sel.length} of ${sc.cnt} chosen`;
+  $r("#sccnt").textContent = sc.sel.length ? "Ready" : "Choose a character";
   const b = $r("#sccf"); b.classList.toggle("on", sc.sel.length === sc.cnt); b.style.setProperty("--ac", sc.col);
 }
 // The rite: the card back charges, lightning runs into each chosen character, the back shatters and the enchantment is stamped on them.
 async function sorcererImbue(){
   const sc = RG.sc; if (!sc || sc.phase !== 2 || sc.sel.length !== sc.cnt) return; sc.phase = 3;
   document.removeEventListener("keydown", sc.key);
+  sc.pid = sc.inst[sc.list[sc.sel[0]]]; sc.fail = Math.random() < SC_RISK; // the enchantment card is lost (the character is still enchanted)
+  scDone("", 200, 990, 0);
+  const SP = sc.n ? 1.7 : 1, AFT = sc.n ? 3300 : 5200; // later rites run a little faster
   const col = sc.col, scene = stage.querySelector(".tx"), bk = $r("#scbk"), rite = $r("#scrite"), live = () => RG.sc === sc && txLive(bk), rnd = Math.random;
-  ["#sccv", "#scstat", "#scslots", "#sccnt", "#scal", "#scar", "#scedesc"].forEach(s => { const e = $r(s); e.style.transition = "opacity .6s"; e.style.opacity = 0; }); $r("#sccf").classList.remove("on");
-  bk.style.animation = "none"; bk.style.zIndex = 46; txSet(bk, { x: 960, y: 520, s: .9 });
+  ["#sccv", "#scstat", "#scslots", "#sccnt", "#scal", "#scar", "#scedesc", "#scwarn"].forEach(s => { const e = $r(s); e.style.transition = "opacity .6s"; e.style.opacity = 0; }); $r("#sccf").classList.remove("on");
+  bk.style.animation = "none"; bk.style.zIndex = 46; txSet(bk, { x: 960, y: 520, s: .9 }); if (sc.sel.length === 1){ bk.style.transition = "opacity .5s"; bk.style.opacity = 0; }
   const C = { x: 960, y: 520 }, n = sc.sel.length;
-  const tg = sc.sel.map((k, i) => { const a = (-90 + 360 / n * i) * Math.PI / 180; return { x: C.x + Math.cos(a) * (n > 1 ? 560 : 0), y: C.y + Math.sin(a) * (n > 1 ? 330 : -330) }; });
+  const tg = sc.sel.map((k, i) => { const a = (-90 + 360 / n * i) * Math.PI / 180; return { x: C.x + Math.cos(a) * (n > 1 ? 560 : 0), y: C.y + Math.sin(a) * (n > 1 ? 330 : 0) }; });
+  const bg = n > 1 ? tg : Array.from({ length: 5 }, (_, i) => { const a = i / 5 * 6.283 + .6; return { x: C.x + Math.cos(a) * 330, y: C.y + Math.sin(a) * 250 }; });
+  const RZ = n > 1 ? 1 : .6; // a single card gets a smaller circle around it
   const cards = sc.sel.map((k, i) => { const id = sc.inst[sc.list[k]]; rite.insertAdjacentHTML("beforeend", `<div class="tc tpc scrc" style="--x:${960 + (i - (n - 1) / 2) * 96};--y:980;--s:.4;--r:0;--w:170;--ac:${col}"><img src="${art(id)}" alt=""><div class="st"><i></i><img src="${ENSYM(sc.nm)}" alt=""></div><div class="chip">&#10022; ${esc(sc.nm)}</div></div>`); return rite.lastElementChild; });
   await txSleep(60); if (!live()) return;
   cards.forEach((e, i) => { e.style.transitionDelay = i * .08 + "s"; txSet(e, { x: tg[i].x, y: tg[i].y, s: 1, r: (i - (n - 1) / 2) * 5 }); });
@@ -11890,7 +11953,7 @@ async function sorcererImbue(){
     for (let i = 0; i < 90; i++){ const a = rnd() * 6.283, s = rnd() * 1300 + 250; parts.push({ x: C.x, y: C.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s * .8, l: 1, dl: rnd() * .5 + .5, c: rnd() < .45 ? col : (rnd() < .5 ? "#ffffff" : (rnd() < .5 ? "#a98bff" : "#6fa8ff")), r: rnd() * 3 + 1 }); }
     [0, .12, .26].forEach(d => rings.push({ t: performance.now() + d * 1000, c: d ? col : "#fff" }));
     bk.style.transition = "opacity .15s"; bk.style.opacity = 0;
-    for (let i = 0; i < 8; i++){ const a = rnd() * 6.283, d = rnd() * 500 + 250, cx = rnd() * 80 + 10, cy = rnd() * 80 + 10;
+    for (let i = 0; i < (n > 1 ? 8 : 0); i++){ const a = rnd() * 6.283, d = rnd() * 500 + 250, cx = rnd() * 80 + 10, cy = rnd() * 80 + 10;
       rite.insertAdjacentHTML("beforeend", `<div class="scshard" style="left:${C.x - 160}px;top:${C.y - 234}px;clip-path:polygon(${cx}% ${cy}%,${cx + 25 + rnd() * 20}% ${cy - 5 - rnd() * 20}%,${cx + 10 + rnd() * 25}% ${cy + 22 + rnd() * 20}%)"></div>`);
       const s = rite.lastElementChild; requestAnimationFrame(() => { s.style.transform = `translate(${Math.cos(a) * d * 2}px,${Math.sin(a) * d * 1.4}px) rotate(${rnd() * 720 - 360}deg) scale(.6)`; s.style.opacity = 0; }); }
     cards.forEach(e => { e.classList.add("stamp"); e.style.filter = `brightness(1.6) drop-shadow(0 0 30px ${col})`; setTimeout(() => { e.style.filter = ""; }, 500); });
@@ -11898,12 +11961,12 @@ async function sorcererImbue(){
   await new Promise(res => {
     (function frame(){
       if (!live()) return res();
-      const now = performance.now(), t = (now - T0) / 1000;
+      const now = performance.now(), t = (now - T0) / 1000 * SP;
       x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 960, 540); x.setTransform(.5, 0, 0, .5, 0, 0); x.globalCompositeOperation = "source-over"; x.shadowBlur = 0;
       const dim = txEase(txClamp(t / 1.2)) * (burst ? txClamp(1 - (now - rayT) / 2500) * .55 + .1 : .62); x.fillStyle = `rgba(0,0,12,${dim})`; x.fillRect(0, 0, 1920, 1080);
       x.globalCompositeOperation = "lighter";
       const ch = t < BURST ? txEase(txClamp((t - .8) / (BURST - .8))) : 0, con = t > 3.2 && t < BURST ? txEase((t - 3.2) / (BURST - 3.2)) : 0;
-      const rp = txEase(txClamp(t / 1.4)), rs = burst ? 0 : 1 - con * .7, rot = t * .35;
+      const rp = txEase(txClamp(t / 1.4)), rs = burst ? 0 : (1 - con * .7) * RZ, rot = t * .35;
       if (rp > 0 && !burst || (burst && now - rayT < 500)){
         const al = burst ? txClamp(1 - (now - rayT) / 500) : 1;
         x.save(); x.translate(C.x, C.y); x.scale(1, .62); x.globalAlpha = al;
@@ -11913,39 +11976,57 @@ async function sorcererImbue(){
         x.restore(); x.globalAlpha = 1;
       }
       if (!burst){
-        const R = txLerp(160, 420, ch) * (1 - con * .55), g = x.createRadialGradient(C.x, C.y, 0, C.x, C.y, R); g.addColorStop(0, `rgba(255,255,255,${.25 + .7 * con})`); g.addColorStop(.25, col); g.addColorStop(1, "rgba(90,60,200,0)");
+        const R = txLerp(160, 420, ch) * (1 - con * .55) * RZ, g = x.createRadialGradient(C.x, C.y, 0, C.x, C.y, R); g.addColorStop(0, `rgba(255,255,255,${.25 + .7 * con})`); g.addColorStop(.25, col); g.addColorStop(1, "rgba(90,60,200,0)");
         x.globalAlpha = .25 + .55 * ch; x.fillStyle = g; x.beginPath(); x.arc(C.x, C.y, R, 0, 7); x.fill(); x.globalAlpha = 1;
       }
       if (t > 1.0 && !burst){
         const w = txEase(txClamp((t - 1) / 2.4));
-        if (now - lastBolt > 55){ lastBolt = now; bolts = tg.map(b => ({ m: bolt(C, b, 120 + 60 * w), br: [0, 1, 2].map(() => { const s = bolt(C, b, 140), k = Math.floor(rnd() * 40) + 10, p = s[k], q = { x: p.x + (rnd() - .5) * 340, y: p.y + (rnd() - .5) * 260 }; return bolt(p, q, 70); }) }));
+        if (now - lastBolt > 55){ lastBolt = now; bolts = bg.map(b => ({ m: bolt(C, b, 120 + 60 * w), br: [0, 1, 2].map(() => { const s = bolt(C, b, 140), k = Math.floor(rnd() * 40) + 10, p = s[k], q = { x: p.x + (rnd() - .5) * 340, y: p.y + (rnd() - .5) * 260 }; return bolt(p, q, 70); }) }));
           if (t > 1.8 && n > 1) for (let i = 0; i < n; i++) if (rnd() < .5) bolts.push({ m: bolt(tg[i], tg[(i + 1) % n], 60), br: [] }); }
         bolts.forEach(b => { const k = 1.3 * w + .2; stroke(b.m, 16 * k, "rgba(120,90,255,.22)", 30); stroke(b.m, 7 * k, "rgba(130,180,255,.7)", 20); stroke(b.m, 2.6 * k, "#ffffff", 10); b.br.forEach(s => { stroke(s, 5 * k, "rgba(120,150,255,.5)", 12); stroke(s, 1.6 * k, "#fff", 6); }); });
-        tg.forEach((b, i) => { for (let k = 0; k < 6; k++){ const p = ((t * .9 + k / 6 + i * .13) % 1), px = txLerp(C.x, b.x, p), py = txLerp(C.y, b.y, p), g = x.createRadialGradient(px, py, 0, px, py, 18); g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(.4, col); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.beginPath(); x.arc(px, py, 18, 0, 7); x.fill(); } });
+        bg.forEach((b, i) => { for (let k = 0; k < 6; k++){ const p = ((t * .9 + k / 6 + i * .13) % 1), px = txLerp(C.x, b.x, p), py = txLerp(C.y, b.y, p), g = x.createRadialGradient(px, py, 0, px, py, 18); g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(.4, col); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.beginPath(); x.arc(px, py, 18, 0, 7); x.fill(); } });
         cards.forEach((e, i) => { e.style.filter = `brightness(${1 + .35 * w + .3 * Math.sin(t * 20 + i) * w}) drop-shadow(0 0 ${12 + 34 * w}px ${col})`; });
         const sh = (w * 5 + con * 14); scene.style.transform = `translate(${(rnd() - .5) * sh}px,${(rnd() - .5) * sh}px)`; bk.style.filter = `brightness(${1 + con * 2})`;
       }
       if (burst){
         const bt = (now - rayT) / 1000; scene.style.transform = bt < .8 ? `translate(${(rnd() - .5) * 30 * (1 - bt / .8)}px,${(rnd() - .5) * 30 * (1 - bt / .8)}px)` : "";
-        if (bt < 1.6){ const a = txClamp(1 - bt / 1.6); for (let i = 0; i < 30; i++){ const an = i / 30 * 6.283 + bt * .2, len = 1500 * (.5 + .5 * Math.sin(i * 7.3)), wd = .035 + .03 * Math.sin(i * 3.1); const g = x.createLinearGradient(C.x, C.y, C.x + Math.cos(an) * len, C.y + Math.sin(an) * len); g.addColorStop(0, `rgba(255,255,255,${.85 * a})`); g.addColorStop(.3, col + Math.floor(a * 120).toString(16).padStart(2, "0")); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.beginPath(); x.moveTo(C.x, C.y); x.lineTo(C.x + Math.cos(an - wd) * len, C.y + Math.sin(an - wd) * len); x.lineTo(C.x + Math.cos(an + wd) * len, C.y + Math.sin(an + wd) * len); x.fill(); } }
-        rings.forEach(r => { const u = (now - r.t) / 1000; if (u < 0 || u > 1.5) return; const R = u * 1500, a = txClamp(1 - u / 1.5); x.save(); x.translate(C.x, C.y); x.scale(1, .7); x.beginPath(); x.arc(0, 0, R, 0, 7); x.lineWidth = 34 * a + 2; x.strokeStyle = r.c; x.globalAlpha = a; x.shadowBlur = 40; x.shadowColor = r.c; x.stroke(); x.restore(); });
+        if (bt < 1.6){ const a = txClamp(1 - bt / 1.6); for (let i = 0; i < 30; i++){ const an = i / 30 * 6.283 + bt * .2, len = 1500 * RZ * (.5 + .5 * Math.sin(i * 7.3)), wd = .035 + .03 * Math.sin(i * 3.1); const g = x.createLinearGradient(C.x, C.y, C.x + Math.cos(an) * len, C.y + Math.sin(an) * len); g.addColorStop(0, `rgba(255,255,255,${.85 * a})`); g.addColorStop(.3, col + Math.floor(a * 120).toString(16).padStart(2, "0")); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.beginPath(); x.moveTo(C.x, C.y); x.lineTo(C.x + Math.cos(an - wd) * len, C.y + Math.sin(an - wd) * len); x.lineTo(C.x + Math.cos(an + wd) * len, C.y + Math.sin(an + wd) * len); x.fill(); } }
+        rings.forEach(r => { const u = (now - r.t) / 1000; if (u < 0 || u > 1.5) return; const R = u * 1500 * RZ, a = txClamp(1 - u / 1.5); x.save(); x.translate(C.x, C.y); x.scale(1, .7); x.beginPath(); x.arc(0, 0, R, 0, 7); x.lineWidth = 34 * a + 2; x.strokeStyle = r.c; x.globalAlpha = a; x.shadowBlur = 40; x.shadowColor = r.c; x.stroke(); x.restore(); });
         x.globalAlpha = 1; parts.forEach(p => { const dt = .016; p.vx *= .985; p.vy = p.vy * .985 + 260 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.l -= p.dl * dt; if (p.l <= 0) return; x.globalAlpha = p.l; x.strokeStyle = p.c; x.lineWidth = p.r; x.shadowBlur = 10; x.shadowColor = p.c; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x - p.vx * .03, p.y - p.vy * .03); x.stroke(); }); x.globalAlpha = 1;
         if (bt > .4 && bt < 4) tg.forEach(b => { if (rnd() < .5) parts.push({ x: b.x + (rnd() - .5) * 150, y: b.y + 110, vx: (rnd() - .5) * 40, vy: -rnd() * 120 - 40, l: 1, dl: .8, c: col, r: 2 + rnd() * 2 }); });
-        if (bt > 1.5 && !done){ done = true; const e = $r("#scend"); e.textContent = n === 1 ? `One character now carries ${sc.nm}.` : `${n === 5 ? "Five" : n} characters now carry ${sc.nm}.`; e.style.setProperty("--ac", col); e.style.opacity = 1; }
-        if (bt > 4.4) cards.forEach(e => { e.style.opacity = 0; e.style.transition = "opacity 1s"; });
+        if (bt > (sc.n ? 1 : 1.5) && !done){ done = true; const e = $r("#scend"), nmc = byId[sc.pid].name; e.textContent = `${nmc} now carries ${sc.nm}.` + (sc.fail ? ` The ${sc.nm} card crumbles to dust.` : ""); e.style.top = "1015px"; e.style.setProperty("--ac", sc.fail ? "#ff4a3a" : col); e.style.opacity = 1; }
+        if (bt > AFT / 1000 - .8) cards.forEach(e => { e.style.opacity = 0; e.style.transition = "opacity 1s"; });
       }
       if (!burst && t >= BURST) doBurst();
-      if (!burst || (now - rayT) < 5200) requestAnimationFrame(frame); else { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 960, 540); res(); }
+      if (!burst || (now - rayT) < AFT) requestAnimationFrame(frame); else { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 960, 540); res(); }
     })();
   });
   scene.style.transform = "";
   if (RG.sc === sc) sorcererApply();
 }
+// Put the enchanted character in the deck (and spend the enchantment card if the roll went badly), then bring the Sorcerer back for the next one.
+// One copy of the enchantment card in the deck that matches this enchantment, if there is one.
+const scCard = nm => Object.keys(D()).find(id => { const c = byId[id]; return c && c.type === "enchantment" && !c.token && (c.enchantment_add || c.name) === nm; });
 function sorcererApply(){
-  const sc = RG.sc, picks = sc.sel.map(k => sc.inst[sc.list[k]]);
-  document.removeEventListener("keydown", sc.key);
-  picks.forEach(id => { const v = variantId(id, sc.nm); rgEnsure(v); remCard(id); addCard(v); });
-  persist(); resolve(sc.node);
+  const sc = RG.sc, id = sc.pid;
+  const v = variantId(id, sc.nm); rgEnsure(v); remCard(id); addCard(v);
+  sc.n++;
+  if (sc.fail){ const ec = scCard(sc.nm); if (ec) remCard(ec); persist(); document.removeEventListener("keydown", sc.key); resolve(sc.node); return; } // the card is spent, so the Sorcerer is done
+  persist(); scAgain();
+}
+function scAgain(){
+  const sc = RG.sc, bk = $r("#scbk"), end = $r("#scend");
+  $r("#scrite").innerHTML = ""; end.style.transition = "none"; end.style.opacity = 0; end.style.top = ""; requestAnimationFrame(() => { end.style.transition = ""; });
+  const inst = obInst().filter(isChar), list = inst.map((_, i) => i).filter(i => sc.ok(inst[i]));
+  Object.assign(sc, { inst, list, cnt: Math.min(1, list.length), sel: [], cur: Math.min(1, Math.max(0, list.length - 1)), busy: false });
+  bk.style.transition = "none"; bk.style.opacity = 1; bk.style.filter = ""; bk.style.animation = ""; bk.style.zIndex = ""; txSet(bk, { x: 960, y: 188, s: .56 }); requestAnimationFrame(() => requestAnimationFrame(() => { bk.style.transition = ""; }));
+  ["#sccv", "#scstat", "#scslots", "#sccnt", "#scal", "#scar", "#scedesc", "#scwarn"].forEach(q => { const e = $r(q); e.style.transition = "opacity .6s"; e.style.opacity = 1; });
+  const left = !!scCard(sc.nm);
+  if (!sc.cnt || !left){
+    $r("#sccv").innerHTML = ""; ["#scstat", "#scslots", "#sccnt", "#scal", "#scar", "#scwarn"].forEach(q => { $r(q).style.opacity = 0; }); $r("#sccf").classList.remove("on");
+    $r("#scedesc").innerHTML = `<b>${esc(sc.nm.toUpperCase())}</b>${left ? "None of your characters can take it any more." : `You have no ${esc(sc.nm)} card left.`}`; sc.phase = 4; scDone("WALK ON", 960, 900); return;
+  }
+  sc.phase = 2; scBuildCv(); scSlots(); scDone("DONE", 200, 990); document.addEventListener("keydown", sc.key);
 }
 
 /* ---------- game over ---------- */
