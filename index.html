@@ -4584,6 +4584,8 @@ function playBattle(evs, flip, endFn){
   const proxyOf = (slot, atk) => {
     const m = slot.querySelector(".c.main"); if (!m) return null;
     const r = m.getBoundingClientRect(), im = m.querySelector("img");
+    // A card that isn't laid out (hidden, off the board, zero size) would fly in from the top-left corner as a bare "ATK n" label: skip the animation instead.
+    if (!(r.width > 8 && r.height > 8) || (r.left <= 0 && r.top <= 0 && r.width < 20)) return null;
     const p = add(document.createElement("div")); p.className = "bfly";
     p.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
     p.innerHTML = `<img src="${esc(im ? im.src : "")}" alt="">${atk !== undefined ? `<span class="ba">ATK ${atk}</span>` : ""}`;
