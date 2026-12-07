@@ -297,7 +297,7 @@
   "green_points": 0,
   "innate_enchantment": null,
   "innate_condition": null,
-  "blood_cost": 6,
+  "blood_cost": 5,
   "dry_blood_cost": 0
  },
  {
@@ -838,13 +838,13 @@
   "type": "character",
   "tier": 3,
   "art": "art/Prescription_Card_-_Serval.png",
-  "attack": 4,
+  "attack": 5,
   "health": 3,
   "red_points": 1,
   "green_points": 0,
   "innate_enchantment": "Swift",
   "innate_condition": null,
-  "blood_cost": 7,
+  "blood_cost": 5,
   "dry_blood_cost": 1
  },
  {
@@ -1277,11 +1277,11 @@
   "attack": 0,
   "health": 0,
   "red_points": 0,
-  "green_points": 3,
+  "green_points": 2,
   "enchantment_add": null,
   "condition_add": null,
-  "condition_invulnerability": null,
-  "blood_cost": 3,
+  "condition_invulnerability": Sickly,
+  "blood_cost": 4,
   "dry_blood_cost": 0,
   "pack_add": null
  },
@@ -1498,7 +1498,7 @@
   "id": "enchantment-swift",
   "name": "Swift",
   "type": "enchantment",
-  "art": "art/Prescription_Card_Enchantment_-_Swift.png",
+  "art": "art/Enchantment_Card_-_Swift.png",
   "enchantment_add": "Swift",
   "blood_cost": 4,
   "dry_blood_cost": 0
@@ -1766,7 +1766,7 @@
   "green_points": 0,
   "innate_enchantment": "Defender",
   "innate_condition": null,
-  "blood_cost": 3,
+  "blood_cost": 2,
   "dry_blood_cost": 0,
   "rogue": true
  },
@@ -2310,12 +2310,12 @@
   "tier": 2,
   "art": "art/Prescription_Card_-_Triceratops.png",
   "attack": 2,
-  "health": 4,
+  "health": 6,
   "red_points": 0,
   "green_points": 0,
   "innate_enchantment": "Shield",
   "innate_condition": null,
-  "blood_cost": 4,
+  "blood_cost": 6,
   "dry_blood_cost": 0,
   "rogue": true
  },
@@ -2904,7 +2904,7 @@
   "name": "Deep Freeze",
   "type": "infliction",
   "art": "art/i_Deep-Freeze.png",
-  "blood_cost": 4,
+  "blood_cost": 2,
   "dry_blood_cost": 0,
   "rogue": true
  }
