@@ -1280,7 +1280,7 @@
   "green_points": 2,
   "enchantment_add": null,
   "condition_add": null,
-  "condition_invulnerability": Sickly,
+  "condition_invulnerability": "Sickly",
   "blood_cost": 4,
   "dry_blood_cost": 0,
   "pack_add": null

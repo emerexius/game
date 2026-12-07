@@ -3065,6 +3065,9 @@ async function loadCards(){
     if (!r.ok) throw new Error("bad status");
     setCards(await r.json(), true, "site");
   } catch(e) {
+    // Say so loudly: silently showing the saved copy hides a broken cards.json (e.g. a missing quote) as "old data".
+    console.error("cards.json failed to load:", e);
+    setTimeout(() => { try { alert("cards.json could not be read, so an OLD saved copy of the cards is being used.\n\n" + (e && e.message || e) + "\n\nFix the file (usually a missing quote or comma at the position above) and update again."); } catch (x) {} }, 800);
     const cached = store.get("cg-cards");
     if (cached) setCards(cached, false, "cache");
     else { $("#merr").textContent = "Couldn't load cards.json. Check your connection and refresh the page."; renderAll(); }
