@@ -3368,7 +3368,7 @@ const ENVD = {
   Resuscitate: "Choose: three random banished characters, or only the most recently banished one, are shuffled back into your character deck.",
   Comeback: "Draw one card from your character deck for every card in your Banished pile.",
   Greenify: "Every character on the field gains 1 Green Point. This is reverted when any character is defeated.",
-  Retaliate: "Banishes the most expensive card (Blood + Token cost) from each active team. On a tie, you choose which one goes."
+  Retaliate: "Banishes the most expensive card from each active team, counting 1 Dry Blood as 10 Blood. On a tie, you choose which one goes. Banished characters pay out like a kill."
 };
 
 // Inflictions that stay on the target until they expire (the others act once).
@@ -5660,6 +5660,8 @@ const countPile = pred => ["character","other"].reduce((t, g) => t + play.pile[g
 const DECIDE = [["c1","Character ★", c => c.type === "character" && c.tier === 1 && !c.token],["c2","Character ★★", c => c.type === "character" && c.tier === 2 && !c.token],["c3","Character ★★★", c => c.type === "character" && c.tier === 3 && !c.token],["enchantment","Enchantment", c => c.type === "enchantment"],["infliction","Infliction", c => c.type === "infliction"],["envision","Envision", c => c.type === "envision"],["prescription","Prescription", c => c.type === "prescription"]];
 // A card's Blood + Dry Blood cost together (Retaliate compares these).
 const cardCost = id => (+byId[id].blood_cost || 0) + (+byId[id].dry_blood_cost || 0);
+// Retaliate counts one Dry Blood as 10 Blood (4 Blood + 1 Dry Blood = 14).
+const retCost = id => (+byId[id].blood_cost || 0) + 10 * (+byId[id].dry_blood_cost || 0);
 // Match cards of the same type / tier.
 const sameKind = c0 => c => c.type === c0.type && (c0.type !== "character" || c.tier === c0.tier) && !c.token;
 
@@ -5712,9 +5714,12 @@ function applyPlague(n, quiet){
 
 // Discard a board card without it 'dying' (Retaliate): attachments go too, and a 3-upgrade character still pays out its Dry Blood.
 function discardEnt(e){
-  /* Retaliate discards (not kills), but a character that would give Dry Blood on death still gives it */
+  /* Retaliate counts as a kill for payout: +1 Blood, and Dry Blood for a character with 3 upgrades (same rules as dying) */
   const bc = byId[e.id];
-  if (bc && bc.type === "character" && !bc.token && (+bc.blood_cost || 0) > 0 && !hasInf(e, "reduce") && e.att.length >= MAX_ATT){ addDryMax(1, bc.name + " had 3 upgrades"); addTk("dry", 1, bc.name + " had 3 upgrades"); }
+  if (bc && bc.type === "character" && !bc.token && (+bc.blood_cost || 0) > 0 && !hasInf(e, "reduce")){
+    addTk("blood", 1, bc.name + " banished");
+    if (e.att.length >= MAX_ATT){ addDryMax(1, bc.name + " had 3 upgrades"); addTk("dry", 1, bc.name + " had 3 upgrades"); }
+  }
   pushDiscard(e.id); e.att.forEach(pushDiscard); dropInf(e);
 }
 
@@ -5799,7 +5804,7 @@ function envApply(id){
     play.em = { k: "forsee", ch: play.pile.character.slice(-3).reverse(), ot: play.pile.other.slice(-3).reverse() };
   } else if (k === "retaliate"){
     const sides = [];
-    const top = (arr, f) => { if (!arr.length) return []; const m = Math.max(...arr.map(x => cardCost(x.id))); return arr.filter(x => cardCost(x.id) === m); };
+    const top = (arr, f) => { if (!arr.length) return []; const m = Math.max(...arr.map(x => retCost(x.id))); return arr.filter(x => retCost(x.id) === m); };
     const mine = top(play.inplay.filter(e => !e.dying));
     if (mine.length) sides.push({ owner: "me", label: "Your team", c: mine.map(e => ({ uid: e.uid, id: e.id })), pick: mine.length === 1 ? 0 : null });
     Object.entries(net.players).forEach(([pid, o]) => { if (!o.st) return; const t = top(o.st.inplay.filter(e => !e.dying && byId[e.id])); if (t.length) sides.push({ owner: pid, label: o.name + "'s team", c: t.map(e => ({ uid: e.uid, id: e.id })), pick: t.length === 1 ? 0 : null }); });
@@ -5843,7 +5848,7 @@ function renderEm(){
     const card = id => byId[id] ? `<div class="pc"><img src="${esc(img(byId[id]))}" alt="${esc(byId[id].name)}"><span>${esc(byId[id].name)}</span></div>` : "";
     b.innerHTML = `<h2>Forsee</h2><div class="ems"><h3>Character deck: top ${em.ch.length} (next draw first)</h3><div class="phand">${em.ch.map(card).join("") || `<span class="stat">Empty</span>`}</div></div><div class="ems"><h3>Other deck: top ${em.ot.length} (next draw first)</h3><div class="phand">${em.ot.map(card).join("") || `<span class="stat">Empty</span>`}</div></div><div class="row" style="justify-content:center"><button data-emclose="1">Close</button></div>`;
   } else if (em.k === "retaliate"){
-    b.innerHTML = `<h2>Retaliate</h2><p class="stat">Most expensive card on each team goes. Choose between tied cards.</p>${em.sides.map((sd, si) => sd.c.length === 1 ? `<div class="ems"><h3>${esc(sd.label)}</h3><div>${esc(byId[sd.c[0].id].name)} (cost ${cardCost(sd.c[0].id)})</div></div>` : `<div class="ems"><h3>${esc(sd.label)}: tie, choose one</h3>${sd.c.map((t, ti) => `<label><input type="radio" name="rt${si}" data-rts="${si}" data-rti="${ti}" ${sd.pick === ti ? "checked" : ""}> ${esc(byId[t.id].name)} (cost ${cardCost(t.id)})</label>`).join("")}</div>`).join("")}<div class="row" style="justify-content:center"><button class="go" data-rtok="1" ${em.sides.every(sd => sd.pick !== null) ? "" : "disabled"}>Banish</button></div>`;
+    b.innerHTML = `<h2>Retaliate</h2><p class="stat">Most expensive card on each team goes (1 Dry Blood counts as 10 Blood). Choose between tied cards.</p>${em.sides.map((sd, si) => sd.c.length === 1 ? `<div class="ems"><h3>${esc(sd.label)}</h3><div>${esc(byId[sd.c[0].id].name)} (cost ${cardCost(sd.c[0].id)})</div></div>` : `<div class="ems"><h3>${esc(sd.label)}: tie, choose one</h3>${sd.c.map((t, ti) => `<label><input type="radio" name="rt${si}" data-rts="${si}" data-rti="${ti}" ${sd.pick === ti ? "checked" : ""}> ${esc(byId[t.id].name)} (cost ${cardCost(t.id)})</label>`).join("")}</div>`).join("")}<div class="row" style="justify-content:center"><button class="go" data-rtok="1" ${em.sides.every(sd => sd.pick !== null) ? "" : "disabled"}>Banish</button></div>`;
   }
   m.classList.add("on");
 }
@@ -8672,7 +8677,7 @@ function aiThink(){
     if (t && (withField(S1.o, () => effOf(t)).attack || 0) >= 2) plan.extra.push({ k: "infl", id: "infliction-hypnotize", tuid: t.uid, own: false });
   }
   if (hasCard("envision-retaliate")){
-    const top = b => Math.max(0, ...aiChars(b).map(e => cardCost(e.id)));
+    const top = b => Math.max(0, ...aiChars(b).map(e => retCost(e.id)));
     if (top(S1.o) >= top(S1.p.inplay) + 3) plan.extra.push({ k: "env", id: "envision-retaliate" });
   }
   aiTools(S1, plan, t0 + budget + 1200);
@@ -11869,8 +11874,8 @@ async function sorcererPick(nm){
   const o = stage.querySelectorAll(".scoff")[idx], cap = stage.querySelectorAll(".sccap")[idx];
   // inventory of characters that can take it
   const inst = obInst().filter(isChar);
-  const ok = id => STACKS.has(nm) || !hasEn(id, nm), list = inst.map((id, i) => i).filter(i => ok(inst[i])), cnt = Math.min(1, list.length);
-  Object.assign(sc, { nm, inst, list, cnt, ok, sel: [], cur: Math.min(1, Math.max(0, list.length - 1)), col });
+  const used = new Set(), ok = id => !used.has(id) && (STACKS.has(nm) || !hasEn(id, nm)), list = inst.map((id, i) => i).filter(i => ok(inst[i])), cnt = Math.min(1, list.length);
+  Object.assign(sc, { nm, inst, list, cnt, ok, used, sel: [], cur: Math.min(1, Math.max(0, list.length - 1)), col });
   await txSleep(350); if (!live()) return;
   txSet(o, { x: 960, y: 520, s: .8 }); cap.style.opacity = 0;
   await txSleep(900); if (!live()) return;
@@ -12010,6 +12015,7 @@ const scCard = nm => Object.keys(D()).find(id => { const c = byId[id]; return c 
 function sorcererApply(){
   const sc = RG.sc, id = sc.pid;
   const v = variantId(id, sc.nm); rgEnsure(v); remCard(id); addCard(v);
+  sc.used.add(v); // a card enchanted here is off the list for the rest of this visit
   sc.n++;
   if (sc.fail){ const ec = scCard(sc.nm); if (ec) remCard(ec); persist(); document.removeEventListener("keydown", sc.key); resolve(sc.node); return; } // the card is spent, so the Sorcerer is done
   persist(); scAgain();
