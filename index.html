@@ -2118,7 +2118,6 @@ body.fit .arena .tplane .fieldrow{gap:30px!important}
 .tsurf::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:url(art/table.png) 0 0/100% 100%;filter:blur(34px) brightness(4.2) saturate(.75);mix-blend-mode:screen;opacity:1;-webkit-mask-image:radial-gradient(ellipse 34% 30% at 50% 56%,#000 0,rgba(0,0,0,.55) 55%,transparent 100%);mask-image:radial-gradient(ellipse 34% 30% at 50% 56%,#000 0,rgba(0,0,0,.55) 55%,transparent 100%);animation:tbloom 5.5s ease-in-out infinite alternate}
 @keyframes tbloom{from{opacity:.78}to{opacity:1}}
 #zlight .zg{background:radial-gradient(ellipse at 50% 50%,rgba(255,190,150,.24),rgba(255,160,120,.10) 30%,rgba(255,150,110,.04) 52%,transparent 72%);mix-blend-mode:screen;animation:tbloom 5.5s ease-in-out infinite alternate}
-.arena.tsmode .tsurf{animation:none!important}
 @keyframes zflick{0%{opacity:.9}9%{opacity:.78}17%{opacity:.96}26%{opacity:.84}38%{opacity:1}47%{opacity:.8}58%{opacity:.93}69%{opacity:.82}81%{opacity:.98}90%{opacity:.86}100%{opacity:.9}}
 #play{--px:0;--py:0}
 .arena>.acenter .tplane{translate:calc(var(--px)*-16px) calc(var(--py)*-9px)}
@@ -10721,6 +10720,15 @@ body.rgx>*:not(#rg):not(#ask):not(#lvpop){display:none!important}
 #scedesc{position:absolute;left:1280px;top:80px;width:520px;color:#cdbfff;font-size:25px;line-height:1.3;text-shadow:0 2px 6px #000;opacity:0;transition:opacity 1s}
 #scedesc b{display:block;font:400 44px "Prescription Display";letter-spacing:.12em;color:var(--ac);text-shadow:0 0 22px var(--ac);margin-bottom:6px;filter:brightness(1.3)}
 #scrite{position:absolute;inset:0;z-index:40;pointer-events:none}
+.scdim{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(10,6,30,.55),rgba(0,0,12,.86));opacity:0;transition:opacity 1s;z-index:1}
+.scico{position:absolute;left:0;top:0;width:150px;height:150px;z-index:50;pointer-events:none;transform-origin:50% 50%;transform:scale(0)}
+.scico i{position:absolute;inset:-34px;border-radius:50%;background:radial-gradient(closest-side,var(--ac),transparent 72%);opacity:.55;filter:blur(8px)}
+.scico img{position:relative;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 14px var(--ac)) drop-shadow(0 0 34px var(--ac))}
+.scico.shard img{filter:none}
+.scico.shard{transition:transform 1.3s cubic-bezier(.1,.7,.3,1),opacity 1.3s;z-index:49}
+.scico.sealed i{opacity:.18}
+.scico.sealed img{filter:drop-shadow(0 0 5px var(--ac)) drop-shadow(0 2px 3px #000)}
+.scrc.burnt img{filter:grayscale(.35) contrast(1.1)}
 #scflash{position:absolute;inset:0;background:#fff;opacity:0;z-index:60;pointer-events:none}
 .scrc{width:170px;z-index:45;transition:transform 1.1s cubic-bezier(.3,.9,.3,1),filter .3s;pointer-events:none}
 .scrc .st{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(3)}
@@ -11946,75 +11954,93 @@ function scSlots(){
 async function sorcererImbue(){
   const sc = RG.sc; if (!sc || sc.phase !== 2 || sc.sel.length !== sc.cnt) return; sc.phase = 3;
   document.removeEventListener("keydown", sc.key);
-  sc.pid = sc.inst[sc.list[sc.sel[0]]]; sc.fail = Math.random() < SC_RISK; // the enchantment card is lost (the character is still enchanted)
+  sc.pid = sc.inst[sc.list[sc.sel[0]]]; sc.fail = Math.random() < SC_RISK; // on a failed roll the icon blows up: the enchantment card is lost (the character is still enchanted)
   scDone("", 200, 990, 0);
-  const SP = sc.n ? 1.7 : 1, AFT = sc.n ? 3300 : 5200; // later rites run a little faster
+  const SP = sc.n ? 1.5 : 1;
   const col = sc.col, scene = stage.querySelector(".tx"), bk = $r("#scbk"), rite = $r("#scrite"), live = () => RG.sc === sc && txLive(bk), rnd = Math.random;
   ["#sccv", "#scstat", "#scslots", "#sccnt", "#scal", "#scar", "#scedesc", "#scwarn"].forEach(s => { const e = $r(s); e.style.transition = "opacity .6s"; e.style.opacity = 0; }); $r("#sccf").classList.remove("on");
-  bk.style.animation = "none"; bk.style.zIndex = 46; txSet(bk, { x: 960, y: 520, s: .9 }); if (sc.sel.length === 1){ bk.style.transition = "opacity .5s"; bk.style.opacity = 0; }
-  const C = { x: 960, y: 520 }, n = sc.sel.length;
-  const tg = sc.sel.map((k, i) => { const a = (-90 + 360 / n * i) * Math.PI / 180; return { x: C.x + Math.cos(a) * (n > 1 ? 560 : 0), y: C.y + Math.sin(a) * (n > 1 ? 330 : 0) }; });
-  const bg = n > 1 ? tg : Array.from({ length: 5 }, (_, i) => { const a = i / 5 * 6.283 + .6; return { x: C.x + Math.cos(a) * 330, y: C.y + Math.sin(a) * 250 }; });
-  const RZ = n > 1 ? 1 : .6; // a single card gets a smaller circle around it
-  const cards = sc.sel.map((k, i) => { const id = sc.inst[sc.list[k]]; rite.insertAdjacentHTML("beforeend", `<div class="tc tpc scrc" style="--x:${960 + (i - (n - 1) / 2) * 96};--y:980;--s:.4;--r:0;--w:170;--ac:${col}"><img src="${art(id)}" alt=""><div class="st"><i></i><img src="${ENSYM(sc.nm)}" alt=""></div><div class="chip">&#10022; ${esc(sc.nm)}</div></div>`); return rite.lastElementChild; });
+  bk.style.animation = "none"; bk.style.transition = "opacity .4s"; bk.style.opacity = 0;
+  const CX = 960, CY = 600, CS = 1.6, CW = 170 * CS, CH = CW * 1200 / 820, IX = 960, IY = 215, SX = CX + CW / 2 - 62, SY = CY + CH / 2 - 74;
+  rite.insertAdjacentHTML("beforeend", `<div class="scdim"></div>`); const dim = rite.lastElementChild; dim.style.transition = "none";
+  const id = sc.inst[sc.list[sc.sel[0]]];
+  rite.insertAdjacentHTML("beforeend", `<div class="tc tpc scrc" style="--x:960;--y:1000;--s:.5;--r:0;--w:170;--ac:${col}"><img src="${art(id)}" alt=""><div class="chip">&#10022; ${esc(sc.nm)}</div></div>`); const card = rite.lastElementChild; card.style.transition = "none";
+  rite.insertAdjacentHTML("beforeend", `<div class="scico" style="--ac:${col}"><i></i><img src="${ENSYM(sc.nm)}" alt=""></div>`); const ico = rite.lastElementChild;
   await txSleep(60); if (!live()) return;
-  cards.forEach((e, i) => { e.style.transitionDelay = i * .08 + "s"; txSet(e, { x: tg[i].x, y: tg[i].y, s: 1, r: (i - (n - 1) / 2) * 5 }); });
-  const cv = $r("#scrfx"), x = cv.getContext("2d"), T0 = performance.now(); let burst = false, parts = [], rings = [], bolts = [], lastBolt = 0, rayT = 0, done = false;
+  dim.style.opacity = 1; txSet(card, { x: CX, y: CY, s: CS, r: 0 });
+  const cv = $r("#scrfx"), x = cv.getContext("2d"), T0 = performance.now();
+  const ZS = 1.5, END = sc.fail ? 4.6 : 4.0, OVER = 3.3; // zap start, end of the charge (success: seal; fail: explosion), start of the overload
+  let lastRip = 0, outT = 0, sparks = [], rings = [], bolts = [], lastBolt = 0, T_ev = 0, evDone = false, endShown = false, doneAt = 0;
   const bolt = (a, b, amp) => { const pts = [a]; const rec = (p, q, d, A) => { if (d === 0){ pts.push(q); return; } const m = { x: (p.x + q.x) / 2 + (rnd() - .5) * A, y: (p.y + q.y) / 2 + (rnd() - .5) * A }; rec(p, m, d - 1, A / 2); rec(m, q, d - 1, A / 2); }; rec(a, b, 6, amp); return pts; };
+  const zig = (a, b, n, amp) => { const pts = [a]; for (let i = 1; i < n; i++){ const u = i / n, e = Math.sin(u * Math.PI) ** .6; pts.push({ x: a.x + (b.x - a.x) * u + (rnd() - .5) * 2 * amp * e, y: a.y + (b.y - a.y) * u + (rnd() - .5) * amp * .6 * e }); } pts.push(b); return pts; };
   const stroke = (pts, w, c, blur) => { x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)); x.lineWidth = w; x.strokeStyle = c; x.shadowBlur = blur; x.shadowColor = c; x.stroke(); };
-  const BURST = 3.9, rec2 = [];
-  function doBurst(){
-    burst = true; rayT = performance.now();
-    const fl = $r("#scflash"); fl.style.transition = "none"; fl.style.opacity = 1; requestAnimationFrame(() => { fl.style.transition = "opacity 1.3s ease-out"; fl.style.opacity = 0; });
-    for (let i = 0; i < 90; i++){ const a = rnd() * 6.283, s = rnd() * 1300 + 250; parts.push({ x: C.x, y: C.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s * .8, l: 1, dl: rnd() * .5 + .5, c: rnd() < .45 ? col : (rnd() < .5 ? "#ffffff" : (rnd() < .5 ? "#a98bff" : "#6fa8ff")), r: rnd() * 3 + 1 }); }
-    [0, .12, .26].forEach(d => rings.push({ t: performance.now() + d * 1000, c: d ? col : "#fff" }));
-    bk.style.transition = "opacity .15s"; bk.style.opacity = 0;
-    for (let i = 0; i < (n > 1 ? 8 : 0); i++){ const a = rnd() * 6.283, d = rnd() * 500 + 250, cx = rnd() * 80 + 10, cy = rnd() * 80 + 10;
-      rite.insertAdjacentHTML("beforeend", `<div class="scshard" style="left:${C.x - 160}px;top:${C.y - 234}px;clip-path:polygon(${cx}% ${cy}%,${cx + 25 + rnd() * 20}% ${cy - 5 - rnd() * 20}%,${cx + 10 + rnd() * 25}% ${cy + 22 + rnd() * 20}%)"></div>`);
-      const s = rite.lastElementChild; requestAnimationFrame(() => { s.style.transform = `translate(${Math.cos(a) * d * 2}px,${Math.sin(a) * d * 1.4}px) rotate(${rnd() * 720 - 360}deg) scale(.6)`; s.style.opacity = 0; }); }
-    cards.forEach(e => { e.classList.add("stamp"); e.style.filter = `brightness(1.6) drop-shadow(0 0 30px ${col})`; setTimeout(() => { e.style.filter = ""; }, 500); });
+  const streaks = (px, py, k, v0, c, up) => { for (let i = 0; i < k; i++){ const a = rnd() * 6.283, s = (rnd() * .8 + .3) * v0; sparks.push({ x: px, y: py, vx: Math.cos(a) * s, vy: Math.sin(a) * s - (up || 0), l: 1, dl: rnd() * 1.1 + .9, c: rnd() < .35 ? "#fff" : c, w: rnd() * 2 + 1.2 }); } };
+  const ringAt = (px, py, c, d, R) => rings.push({ x: px, y: py, c, t: performance.now() + (d || 0) * 1000, R: R || 520 });
+  const flash = (o, d) => { const fl = $r("#scflash"); fl.style.transition = "none"; fl.style.opacity = o; requestAnimationFrame(() => { fl.style.transition = `opacity ${d}s ease-out`; fl.style.opacity = 0; }); };
+  let ix = IX, iy = IY, is = 0, ir = 0, ib = 1, ihue = 0, cdx = 0, cdy = 0, cr = 0, cs = CS;
+  const putIcon = () => { ico.style.transform = `translate(${ix - 75}px,${iy - 75}px) rotate(${ir}deg) scale(${is})`; ico.style.filter = `brightness(${ib}) hue-rotate(${ihue}deg)`; };
+  function explode(){
+    evDone = true; T_ev = performance.now(); ico.style.opacity = 0; ico.style.visibility = "hidden";
+    flash(.5, .5); ringAt(IX, IY, "#ffffff", 0, 700); ringAt(IX, IY, "#ff6a3a", .08, 900); ringAt(IX, IY, "#ff2a2a", .2, 1100);
+    streaks(IX, IY, 70, 1500, "#ff7a3a"); streaks(IX, IY, 22, 900, "#ffd27a");
+    for (let i = 0; i < 12; i++){ const a = rnd() * 6.283, d = rnd() * 420 + 160, cx = rnd() * 70 + 10, cy = rnd() * 70 + 10;
+      rite.insertAdjacentHTML("beforeend", `<div class="scico shard" style="--ac:#ff5a3a;transform:translate(${IX - 75}px,${IY - 75}px);clip-path:polygon(${cx}% ${cy}%,${cx + 25 + rnd() * 25}% ${cy - 5 - rnd() * 20}%,${cx + 8 + rnd() * 25}% ${cy + 24 + rnd() * 20}%)"><img src="${ENSYM(sc.nm)}" alt=""></div>`);
+      const s = rite.lastElementChild; requestAnimationFrame(() => { s.style.transform = `translate(${IX - 75 + Math.cos(a) * d * 2}px,${IY - 75 + Math.sin(a) * d * 1.5 + 160}px) rotate(${rnd() * 900 - 450}deg) scale(.5)`; s.style.opacity = 0; }); }
+    card.style.transition = "none"; card.classList.add("burnt");
+  }
+  function seal(){
+    evDone = true; T_ev = performance.now(); ix = SX; iy = SY; is = .85; ir = 0; putIcon(); ico.classList.add("sealed");
+    flash(.3, .8); ringAt(SX, SY, "#ffffff", 0, 520); ringAt(SX, SY, col, .1, 760); ringAt(CX, CY, col, .22, 900);
+    streaks(SX, SY, 50, 1100, col); streaks(SX, SY, 18, 700, "#fff"); card.classList.add("stamp");
   }
   await new Promise(res => {
     (function frame(){
       if (!live()) return res();
-      const now = performance.now(), t = (now - T0) / 1000 * SP;
-      x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 960, 540); x.setTransform(.5, 0, 0, .5, 0, 0); x.globalCompositeOperation = "source-over"; x.shadowBlur = 0;
-      const dim = txEase(txClamp(t / 1.2)) * (burst ? txClamp(1 - (now - rayT) / 2500) * .55 + .1 : .62); x.fillStyle = `rgba(0,0,12,${dim})`; x.fillRect(0, 0, 1920, 1080);
-      x.globalCompositeOperation = "lighter";
-      const ch = t < BURST ? txEase(txClamp((t - .8) / (BURST - .8))) : 0, con = t > 3.2 && t < BURST ? txEase((t - 3.2) / (BURST - 3.2)) : 0;
-      const rp = txEase(txClamp(t / 1.4)), rs = burst ? 0 : (1 - con * .7) * RZ, rot = t * .35;
-      if (rp > 0 && !burst || (burst && now - rayT < 500)){
-        const al = burst ? txClamp(1 - (now - rayT) / 500) : 1;
-        x.save(); x.translate(C.x, C.y); x.scale(1, .62); x.globalAlpha = al;
-        [[520, 2.5, "#9d7bff"], [486, 1.2, "#6fa8ff"], [420, 2, col]].forEach(([r, w, c], k) => { x.save(); x.rotate(rot * (k % 2 ? -1 : 1)); x.beginPath(); x.arc(0, 0, r * rs, -1.57, -1.57 + 6.283 * rp); x.lineWidth = w; x.strokeStyle = c; x.shadowBlur = 18; x.shadowColor = c; x.stroke(); x.restore(); });
-        x.save(); x.rotate(-rot * .7); for (let i = 0; i < 72; i++){ if (i / 72 > rp) break; const a = i / 72 * 6.283, r1 = (i % 3 ? 500 : 490) * rs, r2 = 516 * rs; x.beginPath(); x.moveTo(Math.cos(a) * r1, Math.sin(a) * r1); x.lineTo(Math.cos(a) * r2, Math.sin(a) * r2); x.lineWidth = 1.5; x.strokeStyle = "#b9a4ff"; x.shadowBlur = 8; x.shadowColor = "#8a6bff"; x.stroke(); } x.restore();
-        x.save(); x.rotate(rot * .5); const R = 410 * rs; for (let i = 0; i < 5; i++){ const p = txEase(txClamp(rp * 6 - i * .8)); if (p <= 0) continue; const a1 = i * 1.2566 - 1.57, a2 = ((i + 2) % 5) * 1.2566 - 1.57, P1 = { x: Math.cos(a1) * R, y: Math.sin(a1) * R }, P2 = { x: Math.cos(a2) * R, y: Math.sin(a2) * R }; x.beginPath(); x.moveTo(P1.x, P1.y); x.lineTo(txLerp(P1.x, P2.x, p), txLerp(P1.y, P2.y, p)); x.lineWidth = 2.2; x.strokeStyle = col; x.shadowBlur = 22; x.shadowColor = col; x.stroke(); } x.restore();
-        x.restore(); x.globalAlpha = 1;
+      const now = performance.now(), fdt = Math.min(.12, (now - (frame.last || now)) / 1000 || .016); frame.last = now; const t = (now - T0) / 1000 * SP, ev = evDone ? (now - T_ev) / 1000 * SP : -1;
+      x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 960, 540); x.setTransform(.5, 0, 0, .5, 0, 0); x.globalCompositeOperation = "lighter"; x.shadowBlur = 0;
+      const rise = txEase(txClamp(t / 1.15)), w = txEase(txClamp((t - ZS) / ((sc.fail ? OVER : END) - ZS))), ov = sc.fail ? txEase(txClamp((t - OVER) / (END - OVER))) : 0;
+      // the card hovers and trembles as the charge builds
+      const bob = Math.sin(t * 2.4) * 7 * rise, trem = (w * 4 + ov * 9) * (evDone ? 0 : 1);
+          cdx = (rnd() - .5) * trem; cdy = bob + (rnd() - .5) * trem + (1 - rise) * (1000 - CY) * 1; cr = (rnd() - .5) * trem * .25;
+      cs = txLerp(.5, CS, rise); let bright = 1 + .55 * w + .5 * ov + .25 * Math.sin(t * 38) * (w + ov), glow = 10 + 40 * (w + ov);
+      if (sc.fail && evDone){ const u = ev; cdy += 46 * Math.exp(-u * 5) * Math.sin(u * 14) + 26 * Math.exp(-u * 6); cr = 7 * Math.exp(-u * 5) * Math.cos(u * 12); bright = .72 + .5 * Math.exp(-u * 4); glow = 6; }
+      if (!sc.fail && evDone){ const u = ev; bright = 1.05 + 1.3 * Math.exp(-u * 3.2); glow = 14 + 50 * Math.exp(-u * 2.4); cs = CS + .07 * Math.exp(-u * 6) * Math.sin(u * 20 + 1); }
+      txSet(card, { x: CX + cdx, y: CY + cdy, s: cs, r: cr });
+      card.style.filter = `brightness(${bright}) drop-shadow(0 0 ${glow}px ${sc.fail && evDone ? "#ff5a2a" : col})`;
+      dim.style.opacity = (evDone ? txClamp(1 - ev / 2.5) * .5 + .3 : txClamp(t / 1.1)) * (outT ? txClamp(1 - (now - outT) / 1000 * SP) : 1);
+      // a shadow under the hovering card
+      if (rise > 0){ x.save(); x.globalCompositeOperation = "source-over"; x.fillStyle = `rgba(0,0,0,${.35 * rise})`; x.beginPath(); x.ellipse(CX, CY + CH / 2 + 62 - bob * .5 + (1 - rise) * 200, CW * .5 * (1 - bob * .01), 24, 0, 0, 7); x.fill(); x.restore(); }
+      // the icon: appears above the card, then (success) dives into it or (fail) overloads
+      if (!evDone){
+        const ap = txEase(txClamp((t - .85) / .55)); const pop = 1 + .22 * Math.sin(ap * 3.14) * (ap < 1 ? 1 : 0);
+        ix = IX; iy = IY + Math.sin(t * 3) * 5; ir = 0; is = ap * pop * (1 + .1 * w + .45 * ov); ib = 1 + .6 * w + 1.2 * ov + .3 * Math.sin(t * 40) * (w + ov); ihue = 0;
+        if (ov > 0){ ix += (rnd() - .5) * 16 * ov; iy += (rnd() - .5) * 16 * ov; ir = (rnd() - .5) * 14 * ov; ihue = -40 * ov * (.5 + .5 * Math.sin(t * 30)); }
+        putIcon(); ico.style.setProperty("--k", w + ov);
+      } else if (!sc.fail && ev < .4){ const p = ev / .4, q = p * p; ix = txLerp(IX, SX, q); iy = txLerp(IY, SY, q); is = txLerp(1.2, .85, q); ir = q * 360; ib = 2; putIcon(); }
+      else if (!sc.fail){ ico.style.filter = "none"; }
+      if (!evDone && t > ZS && t < END){
+        // the zap: lightning from the icon into the card
+        const k = w + ov, src = { x: ix, y: iy + 40 };
+        if (now - lastBolt > 38){ lastBolt = now; bolts = []; const nb = 3 + Math.floor(k * 3); if (now - lastRip > 260){ lastRip = now; ringAt(CX, CY, col, 0, 260); }
+          for (let i = 0; i < nb; i++){ const tgt = { x: CX + (rnd() - .5) * 26, y: CY + (rnd() - .5) * 26 }; const m = zig({ x: src.x + (rnd() - .5) * 24, y: src.y }, tgt, 16 + Math.floor(rnd() * 6), 26 + 16 * k); const br = rnd() < .6 ? (() => { const p = m[3 + Math.floor(rnd() * 10)], q = { x: p.x + (rnd() - .5) * 150, y: p.y + 50 + rnd() * 70 }; return zig(p, q, 6, 14); })() : null; bolts.push({ m, br, tgt }); if (i < 3) streaks(tgt.x, tgt.y, 3, 500 + 500 * k, i ? col : "#fff"); }
+          // a crawling arc along the edge of the card
+          const ea = rnd() * 6.283, eb = ea + (rnd() - .5) * 1.4, ed = a => ({ x: CX + Math.cos(a) * CW * .58, y: CY + Math.sin(a) * CH * .55 }); bolts.push({ m: bolt(ed(ea), ed(eb), 30), br: null, edge: true }); }
+        { const IR = 70 + 100 * k, ig = x.createRadialGradient(CX, CY, 0, CX, CY, IR); ig.addColorStop(0, "rgba(255,255,255,.95)"); ig.addColorStop(.25, col); ig.addColorStop(1, "rgba(0,0,0,0)"); x.globalAlpha = .35 + .3 * k; x.fillStyle = ig; x.beginPath(); x.arc(CX, CY, IR, 0, 7); x.fill(); x.globalAlpha = 1; }
+        bolts.forEach(b => { const kk = .8 + 1.0 * k; stroke(b.m, 5 * kk, "rgba(120,90,255,.3)", 14); stroke(b.m, 2.2 * kk, col, 8); stroke(b.m, 1.1 * kk, "#ffffff", 3); if (b.br){ stroke(b.br, 2.4 * kk, col, 6); stroke(b.br, .9 * kk, "#fff", 2); }
+          });
+        // a glow around the icon that charges up
+        const R = 80 + 80 * k, g = x.createRadialGradient(ix, iy, 0, ix, iy, R); g.addColorStop(0, `rgba(255,255,255,${.15 + .25 * k})`); g.addColorStop(.3, col); g.addColorStop(1, "rgba(0,0,0,0)"); x.globalAlpha = .22 + .3 * Math.min(1, k); x.fillStyle = g; x.beginPath(); x.arc(ix, iy, R, 0, 7); x.fill(); x.globalAlpha = 1;
+        scene.style.transform = `translate(${(rnd() - .5) * (k * 6)}px,${(rnd() - .5) * (k * 6)}px)`;
       }
-      if (!burst){
-        const R = txLerp(160, 420, ch) * (1 - con * .55) * RZ, g = x.createRadialGradient(C.x, C.y, 0, C.x, C.y, R); g.addColorStop(0, `rgba(255,255,255,${.25 + .7 * con})`); g.addColorStop(.25, col); g.addColorStop(1, "rgba(90,60,200,0)");
-        x.globalAlpha = .25 + .55 * ch; x.fillStyle = g; x.beginPath(); x.arc(C.x, C.y, R, 0, 7); x.fill(); x.globalAlpha = 1;
-      }
-      if (t > 1.0 && !burst){
-        const w = txEase(txClamp((t - 1) / 2.4));
-        if (now - lastBolt > 55){ lastBolt = now; bolts = bg.map(b => ({ m: bolt(C, b, 120 + 60 * w), br: [0, 1, 2].map(() => { const s = bolt(C, b, 140), k = Math.floor(rnd() * 40) + 10, p = s[k], q = { x: p.x + (rnd() - .5) * 340, y: p.y + (rnd() - .5) * 260 }; return bolt(p, q, 70); }) }));
-          if (t > 1.8 && n > 1) for (let i = 0; i < n; i++) if (rnd() < .5) bolts.push({ m: bolt(tg[i], tg[(i + 1) % n], 60), br: [] }); }
-        bolts.forEach(b => { const k = 1.3 * w + .2; stroke(b.m, 16 * k, "rgba(120,90,255,.22)", 30); stroke(b.m, 7 * k, "rgba(130,180,255,.7)", 20); stroke(b.m, 2.6 * k, "#ffffff", 10); b.br.forEach(s => { stroke(s, 5 * k, "rgba(120,150,255,.5)", 12); stroke(s, 1.6 * k, "#fff", 6); }); });
-        bg.forEach((b, i) => { for (let k = 0; k < 6; k++){ const p = ((t * .9 + k / 6 + i * .13) % 1), px = txLerp(C.x, b.x, p), py = txLerp(C.y, b.y, p), g = x.createRadialGradient(px, py, 0, px, py, 18); g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(.4, col); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.beginPath(); x.arc(px, py, 18, 0, 7); x.fill(); } });
-        cards.forEach((e, i) => { e.style.filter = `brightness(${1 + .35 * w + .3 * Math.sin(t * 20 + i) * w}) drop-shadow(0 0 ${12 + 34 * w}px ${col})`; });
-        const sh = (w * 5 + con * 14); scene.style.transform = `translate(${(rnd() - .5) * sh}px,${(rnd() - .5) * sh}px)`; bk.style.filter = `brightness(${1 + con * 2})`;
-      }
-      if (burst){
-        const bt = (now - rayT) / 1000; scene.style.transform = bt < .8 ? `translate(${(rnd() - .5) * 30 * (1 - bt / .8)}px,${(rnd() - .5) * 30 * (1 - bt / .8)}px)` : "";
-        if (bt < 1.6){ const a = txClamp(1 - bt / 1.6); for (let i = 0; i < 30; i++){ const an = i / 30 * 6.283 + bt * .2, len = 1500 * RZ * (.5 + .5 * Math.sin(i * 7.3)), wd = .035 + .03 * Math.sin(i * 3.1); const g = x.createLinearGradient(C.x, C.y, C.x + Math.cos(an) * len, C.y + Math.sin(an) * len); g.addColorStop(0, `rgba(255,255,255,${.85 * a})`); g.addColorStop(.3, col + Math.floor(a * 120).toString(16).padStart(2, "0")); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.beginPath(); x.moveTo(C.x, C.y); x.lineTo(C.x + Math.cos(an - wd) * len, C.y + Math.sin(an - wd) * len); x.lineTo(C.x + Math.cos(an + wd) * len, C.y + Math.sin(an + wd) * len); x.fill(); } }
-        rings.forEach(r => { const u = (now - r.t) / 1000; if (u < 0 || u > 1.5) return; const R = u * 1500 * RZ, a = txClamp(1 - u / 1.5); x.save(); x.translate(C.x, C.y); x.scale(1, .7); x.beginPath(); x.arc(0, 0, R, 0, 7); x.lineWidth = 34 * a + 2; x.strokeStyle = r.c; x.globalAlpha = a; x.shadowBlur = 40; x.shadowColor = r.c; x.stroke(); x.restore(); });
-        x.globalAlpha = 1; parts.forEach(p => { const dt = .016; p.vx *= .985; p.vy = p.vy * .985 + 260 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.l -= p.dl * dt; if (p.l <= 0) return; x.globalAlpha = p.l; x.strokeStyle = p.c; x.lineWidth = p.r; x.shadowBlur = 10; x.shadowColor = p.c; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x - p.vx * .03, p.y - p.vy * .03); x.stroke(); }); x.globalAlpha = 1;
-        if (bt > .4 && bt < 4) tg.forEach(b => { if (rnd() < .5) parts.push({ x: b.x + (rnd() - .5) * 150, y: b.y + 110, vx: (rnd() - .5) * 40, vy: -rnd() * 120 - 40, l: 1, dl: .8, c: col, r: 2 + rnd() * 2 }); });
-        if (bt > (sc.n ? 1 : 1.5) && !done){ done = true; const e = $r("#scend"), nmc = byId[sc.pid].name; e.textContent = `${nmc} now carries ${sc.nm}.` + (sc.fail ? ` The ${sc.nm} card crumbles to dust.` : ""); e.style.top = "1015px"; e.style.setProperty("--ac", sc.fail ? "#ff4a3a" : col); e.style.opacity = 1; }
-        if (bt > AFT / 1000 - .8) cards.forEach(e => { e.style.opacity = 0; e.style.transition = "opacity 1s"; });
-      }
-      if (!burst && t >= BURST) doBurst();
-      if (!burst || (now - rayT) < AFT) requestAnimationFrame(frame); else { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 960, 540); res(); }
+      if (!evDone && t >= END){ scene.style.transform = ""; sc.fail ? explode() : (ico.style.setProperty("--k", 1), seal()); }
+      if (evDone && !(ev > .4) && !sc.fail){ /* icon in flight: a bright trail */ const pr = ev / .4; const g = x.createRadialGradient(ix, iy, 0, ix, iy, 110); g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(.4, col); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.beginPath(); x.arc(ix, iy, 110, 0, 7); x.fill(); const tr = x.createLinearGradient(IX, IY, ix, iy); tr.addColorStop(0, "rgba(0,0,0,0)"); tr.addColorStop(1, col); x.strokeStyle = tr; x.lineWidth = 40 * (1 - pr * .5); x.shadowBlur = 24; x.shadowColor = col; x.beginPath(); x.moveTo(IX, IY); x.lineTo(ix, iy); x.stroke(); x.shadowBlur = 0; }
+      if (evDone && !sc.fail && ev >= .4 && !(sparks._l)) { sparks._l = 1; }
+      // shockwave rings and streak sparks
+      rings.forEach(r => { const u = (now - r.t) / 1000; if (u < 0 || u > 1.3) return; const R = u * r.R * 1.4, a = txClamp(1 - u / 1.3); x.save(); x.translate(r.x, r.y); x.scale(1, .72); x.beginPath(); x.arc(0, 0, R, 0, 7); x.lineWidth = 28 * a + 2; x.strokeStyle = r.c; x.globalAlpha = a; x.shadowBlur = 36; x.shadowColor = r.c; x.stroke(); x.restore(); });
+      x.globalAlpha = 1; sparks.forEach(p => { const dt = fdt; const dr = Math.pow(.975, dt * 60); p.vx *= dr; p.vy = p.vy * dr + 520 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.l -= p.dl * dt; if (p.l <= 0 || Math.hypot(p.vx, p.vy) < 40) return; x.globalAlpha = p.l; x.strokeStyle = p.c; x.lineWidth = p.w; x.shadowBlur = 10; x.shadowColor = p.c; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x - p.vx * .04, p.y - p.vy * .04); x.stroke(); }); x.globalAlpha = 1; sparks = sparks.filter(p => p.l > 0);
+      if (evDone && ev > (sc.fail ? .9 : .9) && !endShown){ endShown = true; doneAt = now; const e = $r("#scend"), nmc = byId[sc.pid].name; e.textContent = `${nmc} now carries ${sc.nm}.` + (sc.fail ? ` The ${sc.nm} card crumbles to dust.` : ""); e.style.top = "1015px"; e.style.setProperty("--ac", sc.fail ? "#ff4a3a" : col); e.style.opacity = 1; }
+      if (endShown && (now - doneAt) / 1000 * SP > 1.7 && !card.dataset.out){ card.dataset.out = 1; outT = now; }
+      if (outT){ const o = txClamp(1 - (now - outT) / 1000 * SP); card.style.opacity = o; ico.style.opacity = o; }
+      if (!endShown || (now - doneAt) / 1000 * SP < 2.6) requestAnimationFrame(frame); else { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 960, 540); res(); }
     })();
   });
   scene.style.transform = "";
