@@ -5534,6 +5534,7 @@ function openAct(){
     att: c.type === "prescription" ? [["rmpres","Remove (banish)"]] : [],
     discard: [...(c.type === "enchantment" ? [] : [["hand","Back to hand"]]),[quick ? "activate" : "play", quick ? "Activate" : "Play"]]
   }[act.zone];
+  if (act.ro) opts.length = 0;
   // The card sheet: card + innates on the left, name / stats / attachments / conditions on the right.
   const sh = document.createElement("div");
   sh.innerHTML = statsHTML(c, entry ? effOf(entry) : null, act.zone === "att" ? 0 : packSur(id, act.zone), true);
@@ -5551,7 +5552,7 @@ function openAct(){
   if (entry) { try { condTexts(entry).forEach(([n, t]) => items.push({ k: "cn", name: n, text: t, aff: true })); } catch (_) {} }
   if (entry) (entry.inf || []).forEach((x, k) => {
     const nm = inflName(x.id); seen.add(nm);
-    items.push({ k: "inf", name: nm, text: INFL[nm] || "", by: x.by === me() ? "" : ((net.players[x.by] || {}).name || "an opponent"), off: x.by === me() && x.exp === undefined ? k : -1 });
+    items.push({ k: "inf", name: nm, text: INFL[nm] || "", by: x.by === me() ? "" : ((net.players[x.by] || {}).name || "an opponent"), off: !act.ro && x.by === me() && x.exp === undefined ? k : -1 });
   });
   sh.querySelectorAll(".en.inf").forEach(d => {
     const nm = ((d.querySelector("b") || {}).textContent || "").replace(/^Infliction:\s*/, "");
@@ -5589,7 +5590,7 @@ function openAct(){
       ${slots}${condH}
       <div class="dxr" id="dxr"></div>${note2}
     </div></div>
-    <div class="dxl dxb" style="--k:4;--d:.18s"><div class="row">${opts.map(([k,l]) => `<button data-do="${k}" class="${k === "play" || k === "activate" ? "go" : ""}">${l}</button>`).join("")}${act.zone === "att" ? `<button data-do="back">Back</button>` : ""}<button data-do="close">Cancel</button></div></div>
+    <div class="dxl dxb" style="--k:4;--d:.18s"><div class="row">${opts.map(([k,l]) => `<button data-do="${k}" class="${k === "play" || k === "activate" ? "go" : ""}">${l}</button>`).join("")}${act.zone === "att" ? `<button data-do="back">Back</button>` : ""}<button data-do="close">${act.ro ? "Close" : "Cancel"}</button></div></div>
   </div>`;
   dxPick(items.length ? 0 : -1);
   $("#am").classList.add("on");
@@ -5629,7 +5630,7 @@ function closeAct(){ act = null; $("#am").classList.remove("on"); }
 // Run a button from the action menu (play, attach, discard, sacrifice, etc.).
 function doAct(k){
   if (k === "close") return closeAct();
-  if (k === "back"){ act = { zone: "inplay", i: act.p }; return openAct(); }
+  if (k === "back"){ act = { zone: "inplay", i: act.p, ro: act.ro }; return openAct(); }
   const z = act.zone;
   const fail = (title, detail) => { play.shake = { zone: z, i: act.i }; toast(title, detail); closeAct(); renderPlay(); };
   if (k === "sacrifice"){
@@ -7607,9 +7608,7 @@ function viewMine(zone, i){
     extra += blk(`Attached (${e.att.length})`, e.att.filter(a => byId[a]).map(a => `<div class="en"><b>${esc(byId[a].name)} <small style="color:var(--mute);font-weight:400">${cap(byId[a].type)}</small></b><span>${esc(attDesc(byId[a]) || "No special effect.")}</span></div>`));
     extra += blk("Conditions", withField(play.inplay, () => condTexts(e)).map(([n, t]) => `<div class="en cn"><b>${esc(n)}</b><span>${esc(t)}</span></div>`));
   }
-  $("#lb img").src = imgBig(c);
-  $("#lbs").innerHTML = `<div class="sh">Your card</div>` + html + extra;
-  $("#lb").classList.add("on");
+  act = { zone, i, g: null, ro: true }; openAct();
   return true;
 }
 
@@ -8257,7 +8256,7 @@ $("#am").onclick = e => {
   const dxb = e.target.closest("[data-dx]");
   if (dxb) return dxPick(+dxb.dataset.dx);
   const a = e.target.closest("[data-att]");
-  if (a && act && act.zone === "inplay"){ act = { zone: "att", p: act.i, i: +a.dataset.att }; return openAct(); }
+  if (a && act && act.zone === "inplay"){ act = { zone: "att", p: act.i, i: +a.dataset.att, ro: act.ro }; return openAct(); }
   const b = e.target.closest("[data-do]");
   if (b && act) doAct(b.dataset.do);
 };
