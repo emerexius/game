@@ -11396,7 +11396,20 @@ function buildBossDeck(depth){
   for (const x of sp){ if (q <= 0) break; d[x.c.id] = 1; q--; }
   for (const x of sp){ if (q <= 0) break; if (tSp.has(x.c.id) && d[x.c.id] === 1){ d[x.c.id] = 2; q--; } }
   for (let g = 0; q > 0 && g < 4000; g++){ const c = sp[(rnd() * sp.length) | 0].c; if ((d[c.id] || 0) < 2){ d[c.id] = (d[c.id] || 0) + 1; q--; } }
-  return sanitize(d, true);
+  const out = sanitize(d, true);
+  // the game's own deck rules (at least MIN_DECK cards, at least 3 one-star cards) must hold, or the AI refuses to start
+  const tot = () => Object.values(out).reduce((a, b) => a + b, 0), ones = () => Object.entries(out).reduce((a, [id, n]) => a + (byId[id] && byId[id].tier === 1 ? n : 0), 0);
+  const add = list => { for (const c of sh(list.slice())){ if (maxCopies(c.id) > (out[c.id] || 0) && tot() < MAX_DECK){ out[c.id] = (out[c.id] || 0) + 1; return true; } } return false; };
+  const t1 = allCh.filter(c => c.tier === 1);
+  for (let g = 0; g < 60 && ones() < 3; g++){
+    if (tot() >= MAX_DECK){   // full: make room by dropping a copy of a non-character card
+      const dr = sh(Object.keys(out).filter(id => byId[id] && byId[id].type !== "character" && byId[id].tier !== 1))[0];
+      if (!dr) break; if (--out[dr] <= 0) delete out[dr];
+    }
+    if (!add(t1.length ? t1 : allCh)) break;
+  }
+  for (let g = 0; g < 80 && tot() < MIN_DECK; g++) if (!add(spAll)) break;
+  return out;
 }
 function buildDeck(p, depth, boss){
   if (boss) return buildBossDeck(depth);
