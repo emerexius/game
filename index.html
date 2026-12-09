@@ -5524,20 +5524,23 @@ function openAct(){
   let id, entry = null;
   if (act.zone === "inplay"){ entry = play.inplay[act.i]; id = entry && entry.id; }
   else if (act.zone === "att"){ const p = play.inplay[act.p]; id = p && p.att[act.i]; }
+  else if (act.zone === "opp"){ const o = net.players[act.pid]; entry = o && o.st && o.st.inplay[act.oi]; id = entry && entry.id; act.oo = o; }
+  else if (act.zone === "lib") id = act.id;
   else id = zl(act.zone)[act.i];
-  if (!id) return closeAct();
-  const c = byId[id];
+  if (!id || !byId[id]) return closeAct();
+  const c = byId[id]; DX.cid = id;
+  const wf = fn => act.zone === "opp" ? withField(act.oo.st.inplay, fn) : fn();   // an opponent's card is read against their field
   const quick = isQuick(id);
   const opts = {
     hand: [[quick ? "activate" : "play", quick ? "Activate" : "Play"]],
     inplay: [...(c.type === "character" ? [["sacrifice","Sacrifice"]] : [])],
     att: c.type === "prescription" ? [["rmpres","Remove (banish)"]] : [],
     discard: [...(c.type === "enchantment" ? [] : [["hand","Back to hand"]]),[quick ? "activate" : "play", quick ? "Activate" : "Play"]]
-  }[act.zone];
+  }[act.zone] || [];
   if (act.ro) opts.length = 0;
   // The card sheet: card + innates on the left, name / stats / attachments / conditions on the right.
   const sh = document.createElement("div");
-  sh.innerHTML = statsHTML(c, entry ? effOf(entry) : null, act.zone === "att" ? 0 : packSur(id, act.zone), true);
+  sh.innerHTML = wf(() => statsHTML(c, entry ? effOf(entry) : null, act.zone === "att" ? 0 : packSur(id, act.zone), true));
   const tiles = {}; sh.querySelectorAll(".sg:not(.tr)>div").forEach(d => { const lab = d.querySelector("i").textContent; tiles[lab] = { cls: d.className, v: d.querySelector("b").textContent, sm: (d.querySelector("small") || {}).textContent || "" }; });
   const traits = [...sh.querySelectorAll(".sg.tr>div")].map(d => [d.querySelector("i").textContent, d.querySelector("b").textContent]).filter(([l]) => !/Condition$|^Inflicts$|^Inflictions$/.test(l) || /Immunity/.test(l));
   const head = (sh.querySelector(".sh") || {}).textContent || "";
@@ -5549,10 +5552,10 @@ function openAct(){
     else items.push({ k: "in", name: nm, text: tx });
   });
   const seen = new Set();
-  if (entry) { try { condTexts(entry).forEach(([n, t]) => items.push({ k: "cn", name: n, text: t, aff: true })); } catch (_) {} }
+  if (entry) { try { wf(() => condTexts(entry)).forEach(([n, t]) => items.push({ k: "cn", name: n, text: t, aff: true })); } catch (_) {} }
   if (entry) (entry.inf || []).forEach((x, k) => {
     const nm = inflName(x.id); seen.add(nm);
-    items.push({ k: "inf", name: nm, text: INFL[nm] || "", by: x.by === me() ? "" : ((net.players[x.by] || {}).name || "an opponent"), off: !act.ro && x.by === me() && x.exp === undefined ? k : -1 });
+    items.push({ k: "inf", name: nm, text: INFL[nm] || "", by: x.by === me() ? "" : ((net.players[x.by] || {}).name || "an opponent"), off: (!act.ro || act.zone === "opp") && x.by === me() && x.exp === undefined ? k : -1 });
   });
   sh.querySelectorAll(".en.inf").forEach(d => {
     const nm = ((d.querySelector("b") || {}).textContent || "").replace(/^Infliction:\s*/, "");
@@ -5562,7 +5565,7 @@ function openAct(){
   const isCh = c.type === "character";
   const ins = items.filter(x => x.k === "in"), cds = items.filter(x => x.k !== "in");
   const idx = x => items.indexOf(x);
-  const orb = x => `<button class="dxorb" data-dx="${idx(x)}"><i>${esc((x.name.match(/[A-Za-z]/) || ["?"])[0].toUpperCase())}</i><span>${esc(x.name)}</span></button>`;
+  const orb = x => { const k = Object.keys(ENCOL).find(e => x.name === e || x.name.startsWith(e)); return `<button class="dxorb" data-dx="${idx(x)}"><i style="--ac:${k ? ENCOL[k] : "#e0b46a"}">${k ? `<img src="${ENSYM(k)}" alt="">` : esc((x.name.match(/[A-Za-z]/) || ["?"])[0].toUpperCase())}</i><span>${esc(x.name)}</span></button>`; };
   const chip = x => `<button class="dxchip ${x.k}" data-dx="${idx(x)}">${x.k === "inf" ? "☣" : "✦"} ${esc(x.name)}</button>`;
   const plq = (lab, key) => { const t = tiles[key]; return `<div class="dxplq ${t ? t.cls : ""}"><em>${lab}</em><b>${t ? esc(t.v) : "0"}</b></div>`; };
   const numKeys = ["Attack", "Health", "Red Points", "Green Points", "Blood Cost", "Token Cost"];
@@ -5582,9 +5585,9 @@ function openAct(){
   $("#am .box").className = "box dx" + (c.tier === 3 ? " t3" : "");
   $("#am .box").innerHTML = `<div class="dxs">
     <div class="dxl dxg" style="--k:-44"></div>
-    ${ins.length ? `<div class="dxl dxrail" style="--k:0;--d:.05s"><div class="dxorbs">${ins.map(orb).join("")}</div><div class="dxlab">${isCh ? "Innates" : "Abilities"}</div></div>` : ""}
+    ${ins.length ? `<div class="dxl dxrail" style="--k:0;--d:.05s"><div class="dxorbs">${ins.map(orb).join("")}</div></div>` : ""}
     <div class="dxl dxcard" style="--k:46;--d:0s"><img class="dxi" src="${esc(imgBig(c))}" alt="${esc(c.name)}"><u></u></div>
-    <div class="dxl dxn" style="--k:30;--d:.08s"><div class="dxnb"><div class="dxnm ${nmCls}">${esc(c.name)}</div><div class="dxty">${esc(head.replace(/\s*·\s*★+/, ""))}</div></div><div class="dxst">${stars}</div></div>
+    <div class="dxl dxn" style="--k:30;--d:.08s"><div class="dxnb"><div class="dxnm ${nmCls}">${esc(c.name)}</div><div class="dxty">${esc(head.replace(/\s*·\s*★+/, ""))}${act.zone === "opp" && act.oo ? " · " + esc(act.oo.name) : ""}</div></div><div class="dxst">${stars}</div></div>
     <div class="dxl dxpw" style="--k:0;--d:.12s"><div class="dxp">
       ${top ? `<div class="dxad">${top}</div>` : ""}${minis ? `<div class="dxminis">${minis}</div>` : ""}
       ${slots}${condH}
@@ -5605,9 +5608,9 @@ function dxPick(i){
   const lab = { in: isInnateLabel(), cn: x.aff ? "Afflicted" : "Condition", inf: "Infliction" }[x.k];
   r.innerHTML = `<div class="dxrh"><b>${esc(x.name)}</b><em>${lab}</em></div><p>${esc(x.text)}</p>${x.by ? `<p class="dxby">Cast by ${esc(x.by)}.</p>` : ""}${x.off >= 0 ? `<button class="mini" data-do="infoff:${x.off}">Turn off &amp; banish</button>` : ""}`;
 }
-function isInnateLabel(){ try { const id = act.zone === "inplay" ? play.inplay[act.i].id : act.zone === "att" ? play.inplay[act.p].att[act.i] : zl(act.zone)[act.i]; return byId[id].type === "character" ? "Innate" : "Ability"; } catch (_) { return "Ability"; } }
+function isInnateLabel(){ try { return byId[DX.cid].type === "character" ? "Innate" : "Ability"; } catch (_) { return "Ability"; } }
 // Parallax for the card sheet: layers drift at different depths with the cursor, and sway gently when it rests.
-const DX = { items: [], raf: 0, tx: 0, ty: 0, cx: 0, cy: 0, last: 0 };
+const DX = { items: [], cid: null, raf: 0, tx: 0, ty: 0, cx: 0, cy: 0, last: 0 };
 function dxStart(){
   DX.tx = DX.ty = DX.cx = DX.cy = 0; DX.last = performance.now();
   if (MENU_REDUCED || DX.raf) return;
@@ -5641,6 +5644,14 @@ function doAct(k){
     play.sacUsed = true; play.noPlay = true; ms(m => m.sacs++); flipOff();
     toast("Sacrifice", `${byId[ent.id].name} was sacrificed. No cards can be played for the rest of this turn.`, "info");
     startDeath(ent, false); closeAct(); renderPlay(); return;
+  }
+  if (k.startsWith("infoff:") && z === "opp"){
+    const ent = act.oo && act.oo.st && act.oo.st.inplay[act.oi], x = ent && (ent.inf || [])[+k.slice(7)];
+    if (x && x.by === me()){
+      ent.inf = ent.inf.filter(y => y !== x); sendCmd(act.pid, { k: "infoff", uid: ent.uid, id: x.id });
+      pushDiscard(x.id); toast(inflName(x.id), "Turned off and banished.", "info");
+    }
+    closeAct(); renderOpps(); renderPlay(); return;
   }
   if (k.startsWith("infoff:")){
     const ent = play.inplay[act.i], x = ent && (ent.inf || [])[+k.slice(7)];
@@ -7639,15 +7650,7 @@ function viewMine(zone, i){
 function showOpp(slotEl){
   const o = net.players[slotEl.dataset.pid], st = o && o.st, e = st && st.inplay[+slotEl.dataset.oi];
   if (!e || !byId[e.id]) return;
-  const c = byId[e.id];
-  const html = withField(st.inplay, () => statsHTML(c, effOf(e)));
-  const blk = (t, rows) => rows.length ? `<div class="sh" style="margin-top:8px">${t}</div>` + rows.join("") : "";
-  const at = blk(`Attached (${e.att.length})`, e.att.filter(a => byId[a]).map(a => `<div class="en"><b>${esc(byId[a].name)} <small style="color:var(--mute);font-weight:400">${cap(byId[a].type)}</small></b><span>${esc(attDesc(byId[a]) || "No special effect.")}</span></div>`));
-  const cd = blk("Conditions", withField(st.inplay, () => condTexts(e)).map(([n, t]) => `<div class="en cn"><b>${esc(n)}</b><span>${esc(t)}</span></div>`));
-  const inf = blk("Inflictions", (e.inf || []).map((x, k) => `<div class="en inf"><b>${esc(inflName(x.id))}${x.by === me() ? " (yours)" : ""}</b><span>${esc(INFL[inflName(x.id)] || "")}</span>${x.by === me() && x.exp === undefined ? `<button class="mini" data-infoff="${esc(slotEl.dataset.pid)}|${esc(e.uid)}|${esc(x.id)}">Turn off &amp; banish</button>` : ""}</div>`));
-  $("#lb img").src = imgBig(c);
-  $("#lbs").innerHTML = `<div class="sh">${esc(o.name)}'s card</div>` + html + at + cd + inf;
-  $("#lb").classList.add("on");
+  act = { zone: "opp", pid: slotEl.dataset.pid, oi: +slotEl.dataset.oi, ro: true }; openAct();
 }
 
 /* ---------- events ---------- */
@@ -8327,8 +8330,9 @@ document.addEventListener("click", e => {
   const z = e.target.dataset && e.target.dataset.zoom;
   if (z){
     const c = byId[e.target.dataset.cid];
+    if (c){ act = { zone: "lib", id: c.id, ro: true }; openAct(); return; }
     $("#lb img").src = z;
-    $("#lbs").innerHTML = c ? statsHTML(c) : "";
+    $("#lbs").innerHTML = "";
     $("#lb").classList.add("on");
   }
 });
@@ -11028,6 +11032,14 @@ body.hdrag #myhand{opacity:.45;pointer-events:none}
 #wn li b{font-weight:700}
 #wn button{display:block;margin:0 auto;padding:8px 30px;font:inherit;font-size:17px;color:#f3e5c4;background:#4a2d17;border:2px solid #2a1a0c;border-radius:3px;cursor:pointer;box-shadow:0 3px 0 #1e1209}
 #wn button:hover{background:#5d3a1e}#wn button:active{transform:translateY(2px);box-shadow:0 1px 0 #1e1209}
+
+/* sheet innate rail: bare glowing enchantment symbols, no circle, no label */
+.dxrail{justify-content:center}
+.dxorb i{background:none;border:0;border-radius:0;box-shadow:none;position:relative;font-size:26px;color:var(--ac,#e0b46a)}
+.dxorb i::before{content:"";position:absolute;inset:-8%;border-radius:50%;background:radial-gradient(closest-side,var(--ac,#e0b46a),transparent);opacity:.55;filter:blur(3px)}
+.dxorb i img{position:relative;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 4px var(--ac,#e0b46a)) drop-shadow(0 2px 3px rgba(0,0,0,.7))}
+.dxorb:hover i,.dxorb.sel i{box-shadow:none;transform:scale(1.16)}
+.dxorb:hover i::before,.dxorb.sel i::before{opacity:.95}
 </style>
 <script id="rgscript">
 /* ===== The Tavern: roguelike mode for Play Solo (inert inside the AI frame) ===== */
@@ -11823,7 +11835,7 @@ function osInfo(){
     h = ids.length ? `Offering <b>${ids.length}</b> card${ids.length > 1 ? "s" : ""}: ${ids.map(x => `${esc(byId[x].name)} <span style="color:#ffd58a">${"&#9733;".repeat(rar(x))}</span> ${Math.round(ODDS[rar(x)] * 100)}%`).join(", ")}<br>Each is judged on its own. ${gm.type ? `For every one accepted, you receive a random <b>${TYPES[gm.type]}</b>.` : "Now choose the one kind of card you want back."}<br><span class="dim">A refused card is purged and gives nothing.</span>`
       : "Pin up to five cards from your deck to the paper. The rarer the card, the likelier the table is to accept it. Then choose the one kind of card you want back.";
   } else if (os.kind === "dup"){
-    h = id ? `<b>${esc(byId[id].name)}</b> will be copied.<br><span class="dim">Two other cards are taken from you at random, never this one.</span>` : "Pin the card to duplicate. Two others will be taken from you, but never that one.";
+    h = id ? `<b>${esc(byId[id].name)}</b> will be copied.<br><span class="dim">Nothing is taken from you.</span>` : "Pin the card to duplicate. Nothing is taken from you.";
   } else h = `Pin three cards to sacrifice. <b>${os.pins.length} / 3</b><br><span class="dim">You receive one card you do not yet hold.</span>`;
   if (os.msg) h += `<div class="bad">${esc(os.msg)}</div>`;
   e.innerHTML = h;
@@ -11969,6 +11981,7 @@ async function osDup(os, gain, lost){
   ghost.style.transition = "transform 1.1s cubic-bezier(.2,.8,.2,1)"; txSet(ghost, { x: l.x, y: l.y, r: l.r, s: 1 });
   await txSleep(1300); ghost.style.transition = "";
   const used = new Set([n0]), idx = lost.map(id => { const k = os.row.findIndex((r, j) => r === id && !used.has(j) && j < n0); used.add(k); return k; }).filter(k => k >= 0);
+  if (!idx.length){ await txSleep(300); return; }   // nothing is taken
   if (os.lay.pg){   // the cards taken may sit on another page: bring them to the middle so you see them go
     idx.forEach((k, j) => { const e = os.els[k]; e.classList.remove("pgoff"); e.style.zIndex = 35; txSet(e, { x: 960 + (j - (idx.length - 1) / 2) * 150, y: 800, r: 0, s: 1.25 }); });
     await txSleep(600);
@@ -12052,9 +12065,9 @@ function obvLook(sc){
   sc.addEventListener("mouseleave", () => sc.classList.remove("lk-l", "lk-r"));
 }
 function obMenu(){
-  const ob = RG.ob, canDup = total() >= 3, canSwap = obUnowned().length > 0; ob.mode = null; RG.os = null;
+  const ob = RG.ob, canDup = total() >= 1, canSwap = obUnowned().length > 0; ob.mode = null; RG.os = null;
   view(txScene("obv", `${obvEye(960, 235, .55, "big")}
-   ${obvHand("l", { ok: canDup, a: "obdup", icon: "duplicate", ttl: "DUPLICATE", desc: "Copy any card in your deck.<br>Two others are taken from you.", why: "You have too few cards for it to take." })}
+   ${obvHand("l", { ok: canDup, a: "obdup", icon: "duplicate", ttl: "DUPLICATE", desc: "Copy any card in your deck.<br>It costs you nothing.", why: "You have too few cards for it to take." })}
    ${obvHand("r", { ok: canSwap, a: "obswap", icon: "sacrifice", ttl: "SACRIFICE", desc: "Sacrifice three cards for a card you<br>do not possess outside of the Tavern.", why: "The Observer turns away. There is nothing left it can show you." })}
    <button class="tbtn sm" data-a="obleave" style="--x:960;--y:1030">WALK ON</button>`, obvDecor()));
   obvLook(stage.querySelector(".tx"));
@@ -12064,10 +12077,9 @@ function obRun(){
   const ob = RG.ob, os = RG.os; if (!ob || !os || os.pins.length !== os.need || os.busy) return;
   const picks = os.pins.map(i => os.row[i]), msg = t => { os.msg = t; osInfo(); };
   if (os.kind === "dup"){
-    const gain = picks[0], lost = obTake(gain, 2);
-    if (!lost) return msg("There is nothing else it can take without leaving you with no characters.");
+    const gain = picks[0], lost = [];   // duplicating takes nothing from you
     addCard(gain); lost.forEach(remCard); persist();
-    return osDup(os, gain, lost).then(() => { if (RG.os === os) osEnd(`<b>It is done.</b><br>A second one lies on the table. The Observer takes its share.`); });
+    return osDup(os, gain, lost).then(() => { if (RG.os === os) osEnd(`<b>It is done.</b><br>A second one lies on the table. It costs you nothing.`); });
   }
   const left = nCards("character") - picks.filter(isChar).length; if (left < 1) return msg("You must keep at least 1 character.");
   const pool = obUnowned(); if (!pool.length) return msg("The Observer has nothing to give.");
