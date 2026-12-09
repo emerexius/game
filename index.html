@@ -1171,6 +1171,13 @@ body.onplay main{height:1080px;overflow:visible}
 .crease.bm{left:405px;bottom:8px;background:repeating-conic-gradient(from 235deg at 50% 100%,rgba(70,34,8,0) 0 5deg,rgba(70,34,8,.18) 5deg 6.2deg,rgba(255,236,190,.1) 6.2deg 7.4deg,rgba(70,34,8,0) 7.4deg 11deg);-webkit-mask-image:radial-gradient(ellipse at 50% 100%,#000,transparent 72%);mask-image:radial-gradient(ellipse at 50% 100%,#000,transparent 72%)}
 .pin{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#f6f0e0 0,#b2a891 28%,#554e41 68%,#1d1a14 100%);box-shadow:4px 7px 6px rgba(0,0,0,.6),inset -2px -3px 4px rgba(0,0,0,.55);z-index:3}
 .pin::after{content:"";position:absolute;left:7px;top:5px;width:6px;height:5px;border-radius:50%;background:rgba(255,255,255,.75);filter:blur(1px)}
+/* painted paper for the main menu and the card preview; no pins anywhere */
+i.pin{display:none!important}
+.parch::before{display:none}
+.pbig .crease,.psmall .crease,.pbig .pbg::after,.psmall .pbg::after{display:none}
+.pbig .pbg,.psmall .pbg{clip-path:none;box-shadow:none;background:url(art/Main_Menu.png) 0 0/100% 100% no-repeat}
+.psmall .pbg{background-image:url(art/Card_Preview.png)}
+.psmall{scale:1.1;translate:0 -12px;transform-origin:50% 50%}
 /* the written menu */
 .pbig .mc{position:absolute;inset:0;padding:58px 70px 40px 110px;text-align:left;z-index:2}
 .pbig #merr{position:absolute;left:110px;top:12px;font-size:16px;color:#7a1008}
