@@ -8151,6 +8151,67 @@ document.addEventListener("pointerup", e => {
   endClDrag();
 }, true);
 document.addEventListener("pointercancel", () => endClDrag(), true);
+
+/* ---------- drag cards out of the hand: characters onto the field, prescriptions / enchantments onto a character ---------- */
+const HD = { d: null };
+function hdEnd(){
+  const d = HD.d; HD.d = null;
+  document.body.classList.remove("hdrag");
+  if (d && d.ghost) d.ghost.remove();
+  document.querySelectorAll(".hdCan,.hdHot,.hdOn").forEach(el => el.classList.remove("hdCan", "hdHot", "hdOn"));
+}
+function hdTarget(d, x, y){
+  if (d.kind === "char"){
+    const f = document.querySelector("#zones .fieldrow"); if (!f) return null;
+    const r = f.getBoundingClientRect(), pad = 70;
+    return x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad ? { field: f } : null;
+  }
+  let best = null, bd = 1e9;
+  document.querySelectorAll("#zones .fieldrow .slot[data-si]").forEach(sl => {
+    const r = sl.getBoundingClientRect(); if (x < r.left - 12 || x > r.right + 12 || y < r.top - 12 || y > r.bottom + 12) return;
+    const dd = Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2); if (dd < bd){ bd = dd; best = sl; }
+  });
+  return best ? { slot: best, si: +best.dataset.si } : null;
+}
+document.addEventListener("pointerdown", e => {
+  if (e.button > 0 || !play || SIM || CL.mode) return;
+  const el = e.target.closest("#myhand .c[data-zone=hand]"); if (!el) return;
+  const i = +el.dataset.i, id = play.hand[i]; if (!id) return;
+  const kind = gOf(id) === "character" ? "char" : isAttach(id) ? "att" : ""; if (!kind) return;
+  let ok = false; try { ok = handPlayable(id, i) || false; } catch (_) {}
+  if (!ok) return;
+  HD.d = { el, i, id, kind, x0: e.clientX, y0: e.clientY, on: false, ghost: null };
+}, true);
+document.addEventListener("pointermove", e => {
+  const d = HD.d; if (!d) return;
+  if (!d.on){
+    if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 9) return;
+    d.on = true; document.body.classList.add("hdrag");
+    const g = document.createElement("div"); g.className = "hdg"; g.innerHTML = `<img src="${esc(img(byId[d.id]))}" alt="">`; document.body.appendChild(g); d.ghost = g;
+    if (d.kind === "char") { const f = document.querySelector("#zones .fieldrow .table"); if (f) f.classList.add("hdOn"); }
+    else document.querySelectorAll("#zones .fieldrow .slot[data-si]").forEach(sl => { const en = play.inplay[+sl.dataset.si]; if (en && gOf(en.id) === "character" && !en.dying && en.att.length < MAX_ATT) sl.classList.add("hdCan"); });
+  }
+  d.ghost.style.left = e.clientX + "px"; d.ghost.style.top = e.clientY + "px";
+  const t = hdTarget(d, e.clientX, e.clientY);
+  document.querySelectorAll(".hdHot").forEach(el => el.classList.remove("hdHot"));
+  if (t && t.slot && t.slot.classList.contains("hdCan")) t.slot.classList.add("hdHot");
+  if (t && t.field) { const f = document.querySelector("#zones .fieldrow .table"); if (f) f.classList.add("hdHot"); }
+}, true);
+document.addEventListener("pointerup", e => {
+  const d = HD.d; if (!d) return;
+  if (!d.on){ HD.d = null; return; }
+  const t = hdTarget(d, e.clientX, e.clientY), still = play.hand[d.i] === d.id;
+  hdEnd();
+  const stop = ev => { ev.stopPropagation(); ev.preventDefault(); };
+  document.addEventListener("click", stop, { capture: true, once: true }); setTimeout(() => document.removeEventListener("click", stop, true), 60);
+  if (!t || !still) return;
+  act = { zone: "hand", i: d.i, g: null };
+  if (d.kind === "char") return doAct("play");
+  doAct("play");
+  if (play.pick && t.si != null) finishPick(t.si);
+}, true);
+document.addEventListener("pointercancel", () => hdEnd(), true);
+document.addEventListener("dragstart", e => { if (e.target.closest && e.target.closest("#myhand")) e.preventDefault(); }, true);
 document.addEventListener("dragstart", e => { if (CL.mode === "def") e.preventDefault(); }, true);
 document.addEventListener("click", e => {
   const x = e.target.closest("[data-clx]"); if (x){ const cb = net.cb; if (cb && cb.role === "def" && cb.phase === "pick"){ cb.asg[+x.dataset.clx] = null; clashSync(); } return; }
@@ -10891,6 +10952,16 @@ body.rgx>*:not(#rg):not(#ask):not(#lvpop){display:none!important}
 #am .dxb .row button{font:700 20px var(--display);letter-spacing:2px;padding:10px 34px;color:#f0d9a8;background:linear-gradient(160deg,#3a2412,#1f1108);border:2px solid #c79a55;border-radius:3px;box-shadow:0 5px 12px rgba(0,0,0,.7);cursor:pointer;transition:transform .15s,box-shadow .15s,background .15s}
 #am .dxb .row button:hover{transform:translateY(-3px);box-shadow:0 9px 16px rgba(0,0,0,.75),0 0 14px rgba(255,190,90,.4)}
 #am .dxb .row button.go{background:linear-gradient(160deg,#c47a2a,#7a4414);color:#fff2cf;border-color:#ffd88a}
+
+/* dragging from the hand */
+.hdg{position:fixed;z-index:9999;width:150px;pointer-events:none;translate:-50% -55%;rotate:-4deg;filter:drop-shadow(0 14px 18px rgba(0,0,0,.75));transition:none}
+.hdg img{display:block;width:100%;border-radius:8px}
+body.hdrag{cursor:grabbing;user-select:none}
+body.hdrag #myhand{opacity:.45;pointer-events:none}
+.hdOn{outline:3px dashed rgba(255,200,110,.6);outline-offset:6px;border-radius:8px}
+.hdOn.hdHot{outline-style:solid;outline-color:#ffd88a;box-shadow:0 0 40px rgba(255,190,90,.5)}
+.slot.hdCan{filter:drop-shadow(0 0 10px rgba(255,200,110,.55))}
+.slot.hdHot{filter:drop-shadow(0 0 22px rgba(255,220,130,.95)) brightness(1.12)}
 </style>
 <script id="rgscript">
 /* ===== The Tavern: roguelike mode for Play Solo (inert inside the AI frame) ===== */
