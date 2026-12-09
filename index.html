@@ -10487,11 +10487,11 @@ body.rgx>*:not(#rg):not(#ask):not(#lvpop){display:none!important}
 /* map */
 #rg .map{position:absolute;inset:0;overflow:hidden}
 .map #rgview{position:absolute;inset:0;perspective:1700px;perspective-origin:50% 30%}
-.map #rgplane{position:absolute;left:310px;top:-270px;width:1300px;height:1700px;transform-style:preserve-3d;transform-origin:50% 50%;transform:translateY(-20px) rotateX(40deg) scale(.7)}
+.map #rgplane{position:absolute;left:310px;top:-270px;width:1300px;height:2850px;transform-style:preserve-3d;transform-origin:50% 850px;transform:translateY(-20px) rotateX(40deg) scale(.7) translateY(var(--cam,0px));transition:transform 1.2s ease-in-out}
 .map #rgplane>*{position:absolute}
-.map #rgcloth{left:-520px;top:-420px;width:2340px;height:2500px;background:radial-gradient(ellipse 760px 980px at 50% 52%,rgba(236,196,128,.42),rgba(190,140,74,.3) 40%,rgba(110,66,28,.3) 70%,rgba(30,16,8,.9) 100%),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='700' height='700'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.012 .02' numOctaves='5' seed='7'/><feColorMatrix values='0 0 0 0 .25  0 0 0 0 .15  0 0 0 0 .07  0 0 0 1.4 -.45'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3'/><feColorMatrix values='0 0 0 0 .2  0 0 0 0 .12  0 0 0 0 .05  0 0 0 .9 -.3'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),linear-gradient(#a8825a,#8a6640);background-blend-mode:normal,multiply,multiply,normal;-webkit-mask:radial-gradient(ellipse 1000px 1250px at 50% 50%,#000 46%,rgba(0,0,0,.7) 68%,transparent 90%);mask:radial-gradient(ellipse 1000px 1250px at 50% 50%,#000 46%,rgba(0,0,0,.7) 68%,transparent 90%)}
-.map #rgstains{left:0;top:0;width:1300px;height:1700px;background:radial-gradient(ellipse 140px 90px at 22% 26%,rgba(70,36,12,.28),transparent),radial-gradient(ellipse 220px 120px at 80% 62%,rgba(60,30,10,.24),transparent),radial-gradient(ellipse 120px 160px at 38% 74%,rgba(80,40,14,.2),transparent);mix-blend-mode:multiply}
-.map svg#rgroads{left:0;top:0;width:1300px;height:1700px;overflow:visible}
+.map #rgcloth{left:-520px;top:-420px;width:2340px;height:3700px;background:radial-gradient(ellipse 760px 980px at 50% 52%,rgba(236,196,128,.42),rgba(190,140,74,.3) 40%,rgba(110,66,28,.3) 70%,rgba(30,16,8,.9) 100%),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='700' height='700'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.012 .02' numOctaves='5' seed='7'/><feColorMatrix values='0 0 0 0 .25  0 0 0 0 .15  0 0 0 0 .07  0 0 0 1.4 -.45'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3'/><feColorMatrix values='0 0 0 0 .2  0 0 0 0 .12  0 0 0 0 .05  0 0 0 .9 -.3'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),linear-gradient(#a8825a,#8a6640);background-blend-mode:normal,multiply,multiply,normal;-webkit-mask:radial-gradient(ellipse 1000px 1250px at 50% 50%,#000 46%,rgba(0,0,0,.7) 68%,transparent 90%);mask:radial-gradient(ellipse 1000px 1250px at 50% 50%,#000 46%,rgba(0,0,0,.7) 68%,transparent 90%)}
+.map #rgstains{left:0;top:0;width:1300px;height:2850px;background:radial-gradient(ellipse 140px 90px at 22% 26%,rgba(70,36,12,.28),transparent),radial-gradient(ellipse 220px 120px at 80% 62%,rgba(60,30,10,.24),transparent),radial-gradient(ellipse 120px 160px at 38% 74%,rgba(80,40,14,.2),transparent);mix-blend-mode:multiply}
+.map svg#rgroads{left:0;top:0;width:1300px;height:2850px;overflow:visible}
 .map .road{fill:none;stroke:#1a0f08;stroke-width:10;stroke-linecap:round;stroke-dasharray:38 16 10 16 24 16;opacity:.62}
 .map .road.reach{opacity:.95}
 .map .road.lit{stroke:#ffb54a;opacity:1;filter:drop-shadow(0 0 7px #ff9a30)}
@@ -11282,7 +11282,7 @@ RG.entry = () => {
 
 /* ---------- map generation (a fresh random map every act; the walk never ends) ---------- */
 function genMap(act, rnd){
-  const F = 5, rows = [], nodes = {}, ys = r => 1290 - r * (1290 - 430) / (F - 1);
+  const F = 10, rows = [], nodes = {}, ys = r => 2500 - r * 215;   // ten stops before the boss; the map camera follows the piece
   for (let r = 0; r < F; r++){
     const n = 2 + (rnd() < (r === 0 || r === F - 1 ? .35 : .5) ? 1 : 0), ids = [];
     for (let i = 0; i < n; i++){
@@ -11298,8 +11298,8 @@ function genMap(act, rnd){
     if (r === F - 1){ const k = (rnd() * ids.length) | 0; ids.forEach((id, j) => { if (j === k) nodes[id].type = "respite"; else if (nodes[id].type === "respite") nodes[id].type = "patron"; }); }
     if (!ids.some(id => nodes[id].type === "patron")) nodes[ids.find(id => nodes[id].type !== "respite" || r !== F - 1) || ids[0]].type = "patron";
   });
-  nodes.S = { id: "S", r: -1, x: 650, y: 1480, type: "start" };
-  nodes.B = { id: "B", r: F, x: 650, y: 190, type: "boss", seed: (rnd() * 1e9) | 0 };
+  nodes.S = { id: "S", r: -1, x: 650, y: 2690, type: "start" };
+  nodes.B = { id: "B", r: F, x: 650, y: 300, type: "boss", seed: (rnd() * 1e9) | 0 };
   const edges = [], E = (a, b) => edges.push([a, b]);
   rows[0].forEach(id => E("S", id));
   for (let r = 0; r < F - 1; r++){
@@ -11314,6 +11314,7 @@ function genMap(act, rnd){
 }
 
 /* ---------- map screen ---------- */
+const mapCam = (m, y) => m.F > 5 ? Math.max(-1210, Math.min(100, 1300 - y)) : 0;   // how far the table slides so the piece stays in view
 function mapHTML(animate){
   const st = RG.st, m = st.map, N = m.nodes, F = m.F;
   const rad = id => N[id].type === "start" ? 60 : Math.max(...SZ[N[id].type]) * .42 + 10;
@@ -11322,21 +11323,22 @@ function mapHTML(animate){
     const A = N[a], B = N[b], dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, sg = (k % 2) ? 1 : -1;
     const x0 = A.x + ux * rad(a), y0 = A.y + uy * rad(a), x1 = B.x - ux * rad(b), y1 = B.y - uy * rad(b);
     const d = `M${x0.toFixed(0)},${y0.toFixed(0)} Q${((x0 + x1) / 2 - uy * L * .07 * sg).toFixed(0)},${((y0 + y1) / 2 + ux * L * .07 * sg).toFixed(0)} ${x1.toFixed(0)},${y1.toFixed(0)}`;
-    const dl = (.1 + (A.r + 1) * .5).toFixed(2) + "s", reach = a === st.pos && !st.done[b], lit = st.walked.includes(a + ">" + b);
-    defs += `<mask id="rgm${k}" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1700" height="2100"><path d="${d}" stroke="#fff" stroke-width="30" fill="none" pathLength="1" class="mp" style="--dl:${dl}"/></mask>`;
+    const dl = (.1 + (A.r + 1) * (m.F > 5 ? .25 : .5)).toFixed(2) + "s", reach = a === st.pos && !st.done[b], lit = st.walked.includes(a + ">" + b);
+    defs += `<mask id="rgm${k}" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1700" height="3300"><path d="${d}" stroke="#fff" stroke-width="30" fill="none" pathLength="1" class="mp" style="--dl:${dl}"/></mask>`;
     roads += `<path class="road${reach ? " reach" : ""}${lit ? " lit" : ""}" d="${d}" mask="url(#rgm${k})"/>`;
   });
+  const P0 = N[st.pos];
   let nd = "";
   Object.values(N).forEach(n => {
     if (n.type === "start") return;
     const [w, h] = SZ[n.type], reach = st.pos !== "B" && m.edges.some(([a, b]) => a === st.pos && b === n.id) && !st.done[n.id];
-    nd += `<div class="node ${n.type === "boss" ? "boss" : ""} ${reach ? "reach" : ""} ${st.done[n.id] ? "done" : ""}" data-a="${reach ? "go" : ""}" data-id="${n.id}" style="--x:${n.x}px;--y:${n.y}px;--w:${w}px;--h:${h}px;--img:url(art/Prescription_Icon_${ICON[n.type]}.png);--dl:${(.55 + (n.r + 1) * .5).toFixed(2)}s"><i class="halo"></i><i class="ink"></i><i class="hit"></i>${n.type === "boss" ? "" : `<span class="cap">${NAME[n.type]}</span>`}</div>`;
+    nd += `<div class="node ${n.type === "boss" ? "boss" : ""} ${reach ? "reach" : ""} ${st.done[n.id] ? "done" : ""}" data-a="${reach ? "go" : ""}" data-id="${n.id}" style="--x:${n.x}px;--y:${n.y}px;--w:${w}px;--h:${h}px;--img:url(art/Prescription_Icon_${ICON[n.type]}.png);--dl:${(.55 + (n.r + 1) * (F > 5 ? .25 : .5)).toFixed(2)}s"><i class="halo"></i><i class="ink"></i><i class="hit"></i>${n.type === "boss" ? "" : `<span class="cap">${NAME[n.type]}</span>`}</div>`;
   });
   const P = N[st.pos], py = P.y + (P.type === "start" ? 0 : SZ[P.type][1] * .4);
   const dust = "";
   const ch = nCards("character"), ot = nCards("other");
-  return `<div class="map ${animate ? "" : "noanim"}"><div id="rgview"><div id="rgplane"><div id="rgcloth"></div><div id="rgstains"></div>
-   <svg id="rgroads" viewBox="0 0 1300 1700"><defs><filter id="rgrough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="2" seed="5" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="7"/></filter>${defs}</defs><g filter="url(#rgrough)">${roads}</g></svg>
+  return `<div class="map ${animate ? "" : "noanim"}"><div id="rgview"><div id="rgplane" style="--cam:${mapCam(m, P0.y)}px"><div id="rgcloth"></div><div id="rgstains"></div>
+   <svg id="rgroads" viewBox="0 0 1300 2850"><defs><filter id="rgrough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="2" seed="5" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="7"/></filter>${defs}</defs><g filter="url(#rgrough)">${roads}</g></svg>
    <div id="rghere" style="left:${P.x}px;top:${P.y}px"></div><div id="rgnodes" style="left:0;top:0;width:0;height:0;transform-style:preserve-3d">${nd}</div>
    <div id="rgpiece" style="left:${P.x}px;top:${py}px"><div class="shadow"></div><div class="card"><i></i></div></div></div></div>
    <div class="fog" id="rgf1"></div><div class="fog" id="rgf2"></div><div id="rglight"></div><div id="rgfar"></div><div id="rgdust">${dust}</div><div id="rgvig"></div>${st.acts > 0 ? `<div id="rgfire" style="--f:${(Math.min(10, st.acts) / 10).toFixed(2)}"><i class="l"></i><i class="r"></i></div>` : ""}
@@ -11347,7 +11349,7 @@ function mapHTML(animate){
 }
 function mapView(animate, enc){
   RG.sw = null; openRoot(); view(mapHTML(animate));
-  const F = RG.st.map.F, total = animate ? (.55 + (F + 1) * .5 + 1.2) * 1000 : 0;
+  const F = RG.st.map.F, total = animate ? (.55 + (F + 1) * (F > 5 ? .25 : .5) + 1.2) * 1000 : 0;
   mapReady = !animate; mapLocked = false;
   if (animate) mapTimer = setTimeout(() => { mapReady = true; const h = $r("#rghint"); if (h) h.style.opacity = .9; }, total);
   const n = RG.st.map.nodes[RG.st.pos];
@@ -11400,6 +11402,7 @@ function go(id){
   const [, h] = SZ[n.type], here = $r("#rghere"), pc = $r("#rgpiece");
   if (here){ here.style.left = n.x + "px"; here.style.top = n.y + "px"; }
   if (pc){ pc.style.left = n.x + "px"; pc.style.top = (n.y + h * .4) + "px"; }
+  const pl = $r("#rgplane"); if (pl) pl.style.setProperty("--cam", mapCam(st.map, n.y) + "px");
   document.querySelectorAll("#rg .road.reach").forEach(e => e.classList.remove("reach"));
   document.querySelectorAll("#rg .node.reach").forEach(e => { e.classList.remove("reach"); e.dataset.a = ""; });
   setTimeout(() => encounter(n), 1350);
