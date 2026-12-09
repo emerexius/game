@@ -2959,7 +2959,9 @@ const $ = s => document.querySelector(s);
 // Display order of card types in the deck builder.
 const ORDER = ["character","prescription","enchantment","envision","infliction","unknown"];
 // Deck rules: copies per card, minimum deck size, and the per-group card caps.
-const MAX_COPIES = 2, MIN_DECK = 30, MAX_DECK = 45;   // only the total size is limited; split it between characters and other cards however you like
+const MAX_COPIES = 2, MIN_DECK = 30, MAX_DECK = 45;
+const MAX_CH = 15, MAX_OT = 30;   // real decks: at most 15 characters and 30 other cards (the Tavern has no such split)
+const grpMax = g => g === "character" ? MAX_CH : MAX_OT;
 // Largest allowed size for a group ("character" or "other").
 const deckTotal = () => groupTotal("character") + groupTotal("other");
 // Copies of one card allowed in a deck: 1 for three-star cards, otherwise MAX_COPIES.
@@ -3101,11 +3103,11 @@ const groupTotal = g => Object.entries(deck()).reduce((a,[id,n]) => a + (gOf(id)
 
 // Trim a deck so it respects the size and copy limits (used on import).
 function sanitize(d, keepLocked){
-  const out = {}; let used = 0;
+  const out = {}; let used = 0; const gu = { character: 0, other: 0 };
   for (const [id,n0] of Object.entries(d || {})){
     if (!keepLocked && isLocked(byId[id])) continue;   // Tavern-only cards that have not been extracted yet
-    const n = Math.min(maxCopies(id), Math.max(0, n0 | 0), MAX_DECK - used);
-    if (n > 0){ out[id] = n; used += n; }
+    const g = gOf(id), n = Math.min(maxCopies(id), Math.max(0, n0 | 0), MAX_DECK - used, grpMax(g) - gu[g]);
+    if (n > 0){ out[id] = n; used += n; gu[g] += n; }
   }
   return out;
 }
@@ -3116,6 +3118,8 @@ function problems(){
   const p = [], c = groupTotal("character"), o = groupTotal("other");
   const one = Object.entries(deck()).reduce((a,[id,n]) => a + ((byId[id] && byId[id].tier === 1) ? n : 0), 0);
   if (c + o < MIN_DECK) p.push(`The deck needs at least ${MIN_DECK} cards, up to ${MAX_DECK} (has ${c + o}).`);
+  if (c > MAX_CH) p.push(`At most ${MAX_CH} characters (has ${c}).`);
+  if (o > MAX_OT) p.push(`At most ${MAX_OT} other cards (has ${o}).`);
   if (one < 3) p.push(`Needs at least 3 one-blood (1-star) cards (has ${one}).`);
   return p;
 }
@@ -3132,6 +3136,7 @@ function bump(id, d){
   if (d > 0){
     if (n > maxCopies(id)) return flash(maxCopies(id) === 1 ? "Only 1 copy of each 3-star card is allowed." : `Only ${MAX_COPIES} copies of a card are allowed.`);
     if (deckTotal() >= MAX_DECK) return flash(`Your deck is full (${MAX_DECK} cards).`);
+    if (groupTotal(g) >= grpMax(g)) return flash(g === "character" ? `A deck holds at most ${MAX_CH} characters.` : `A deck holds at most ${MAX_OT} non-character cards.`);
   }
   if (n) deck()[id] = n; else delete deck()[id];
   save(); renderBuild();
@@ -3194,7 +3199,7 @@ function renderCollection(){
 // Draw the deck builder: side summary plus the filtered card grid.
 function renderBuild(){
   $("#dname").textContent = cur;
-  $("#dtotal").textContent = `Cards ${deckTotal()}/${MAX_DECK} · Characters ${groupTotal("character")} · Other ${groupTotal("other")}`;
+  $("#dtotal").textContent = `Cards ${deckTotal()}/${MAX_DECK} · Characters ${groupTotal("character")}/${MAX_CH} · Other ${groupTotal("other")}/${MAX_OT}`;
   const pr = problems();
   $("#req").innerHTML = pr.length ? pr.map(t => `<li class="warn">${esc(t)}</li>`).join("") : `<li class="ok">Ready to play.</li>`;
   const ids = Object.keys(deck()).filter(id => byId[id])
@@ -3211,7 +3216,7 @@ function renderBuild(){
     const key = c.type + (c.tier || ""), head = key === prevKey ? "" : `<h3 class="gh">${c.type === "character" ? "Characters" + (c.tier ? " · " + "★".repeat(c.tier) : "") : cap(c.type) + "s"}</h3>`;
     prevKey = key;
     const n = deck()[c.id] || 0;
-    const full = n >= maxCopies(c.id) || gt.character + gt.other >= MAX_DECK;
+    const full = n >= maxCopies(c.id) || gt.character + gt.other >= MAX_DECK || gt[gOf(c.id)] >= grpMax(gOf(c.id));
     return head + `<div class="c ${n?"in":""} ${c.tier===3?"t3":""}" ${c.type === "enchantment" ? `data-ench="${esc(c.name)}"` : ""}><div class="im"><img class="lz" decoding="async" data-src="${esc(img(c))}" alt="${esc(c.name)}" data-zoom="${esc(img(c))}" data-cid="${esc(c.id)}"></div>
       <div class="meta"><span class="st">${"★".repeat(c.tier || 0)}${c.pack ? `<span class="pk">Pack</span>` : ""}</span><span class="nm" title="${esc(c.name)}" data-zoom="${esc(img(c))}" data-cid="${esc(c.id)}" style="cursor:zoom-in">${esc(c.name)}</span>
       <div class="ct"><button data-id="${esc(c.id)}" ${n?"":"disabled"} data-d="-1" aria-label="Remove ${esc(c.name)}">−</button><b>${n}</b><button data-id="${esc(c.id)}" ${full?"disabled":""} data-d="1" aria-label="Add ${esc(c.name)}">+</button></div></div></div>`;
