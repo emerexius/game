@@ -10965,8 +10965,8 @@ const TYPES = { character: "Character", prescription: "Prescription", enchantmen
 const ICON = { patron: "Patron", respite: "Respite", sorcerer: "Card", gamble: "Sacrifice_", observer: "Observer", boss: "Boss" };
 const NAME = { patron: "Patron", respite: "Respite", sorcerer: "Sorcerer", gamble: "Gamble", observer: "The Observer", boss: "Boss" };
 const SZ = { patron: [118, 118], respite: [108, 108], sorcerer: [114, 114], gamble: [72, 122], observer: [156, 112], boss: [210, 210] };
-const DESC = { patron: "A combat encounter. Win and choose from the cards in their deck.", respite: "Trade up to three of your cards for ones from the shelf.", sorcerer: "Pick an enchantment card and enchant your characters with it. Each use has a 20% chance to destroy it.", gamble: "Offer up a card for a chance at the type of card you want.", observer: "Duplicate a card at a cost, or sacrifice three for one you have never held.", boss: "A powerful opponent with an incredible deck." };
-const FLAV = { respite: "A quiet table in the corner. The keeper has a shelf of odds and ends. Trade up to three of your cards for what is on it.", sorcerer: "A hooded figure will work an enchantment onto your characters, but the magic is not kind.", gamble: "A dagger slides across the table. Offer a card, name what you want, and let the table decide.", observer: "Something old watches from the end of the bar. It can make a second of any card you hold, but it always takes its share." };
+const DESC = { patron: "A combat encounter. Win and choose from the cards in their deck.", respite: "Trade up to five of your cards for ones from the shelf.", sorcerer: "Pick an enchantment card and enchant your characters with it. Each use has a 20% chance to destroy it.", gamble: "Offer up a card for a chance at the type of card you want.", observer: "Duplicate a card at a cost, or sacrifice three for one you have never held.", boss: "A powerful opponent with an incredible deck." };
+const FLAV = { respite: "A quiet table in the corner. The keeper has a shelf of odds and ends. Trade up to five of your cards for what is on it.", sorcerer: "A hooded figure will work an enchantment onto your characters, but the magic is not kind.", gamble: "A dagger slides across the table. Offer a card, name what you want, and let the table decide.", observer: "Something old watches from the end of the bar. It can make a second of any card you hold, but it always takes its share." };
 const BTN = { patron: "Face them", boss: "Take your seat", respite: "Sit down", sorcerer: "Approach", gamble: "Make a wager", observer: "Meet its gaze" };
 
 /* ---------- helpers ---------- */
@@ -11922,7 +11922,7 @@ function obRun(){
 function swapXp(){ const e = $r("#swxp"), sw = RG.sw; if (e && sw) e.textContent = sw.xp && sw.xp.txt ? sw.xp.txt : ""; }
 function swap(cfg){
   const n = cfg.offered.length, rows = n > 4 ? 2 : 1, per = Math.ceil(n / rows), rr = txRng(Math.floor(Math.random() * 1e6) + 1);
-  const offered = cfg.offered.map((id, i) => { const row = Math.floor(i / per), c = i % per, inRow = Math.min(per, n - row * per); return { id, taken: false, shown: null, x: Math.round(1160 + (c - (inRow - 1) / 2) * 250 + rr() * 30 - 15), y: (rows > 1 ? 270 + row * 290 : 400) + Math.round(rr() * 24 - 12), r: +(rr() * 12 - 6).toFixed(1) }; });
+  const offered = cfg.offered.map((id, i) => { const row = Math.floor(i / per), c = i % per, inRow = Math.min(per, n - row * per); return { id, taken: false, shown: null, x: Math.round(1160 + (c - (inRow - 1) / 2) * (n > 8 ? 238 : 250) + rr() * 30 - 15), y: (rows > 1 ? 270 + row * 290 : 400) + Math.round(rr() * 24 - 12), r: +(rr() * 12 - 6).toFixed(1) }; });
   RG.sw = { ...cfg, offered, row: obInst(), fresh: new Set(), sel: null, msg: "", max: cfg.left, busy: false }; swapRender(true);
 }
 function swapRender(first){
@@ -11931,11 +11931,11 @@ function swapRender(first){
   const long = !trade && sw.title.length > 9;
   const cand = trade ? `<g filter="url(#txr2)" fill="none" stroke="#0e0502" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M128 150L130 80Q155 72 180 80L182 150"/><path d="M118 152Q155 164 192 152"/><path d="M155 70Q140 52 155 30Q172 52 155 70Z" fill="#c1280e" stroke="#7d0f0a"/><path d="M130 100q-6 22 0 40M182 98q4 20 0 36" stroke-width="3"/></g>`
     : `<g filter="url(#txr2)" fill="none" stroke="#0e0502" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M112 70L122 150Q155 166 188 150L198 70Z"/><path d="M198 88Q232 90 226 118Q220 138 192 134"/><path d="M122 100Q155 112 188 100" stroke-width="3"/><path d="M126 44q8-14 0-26M155 40q8-14 0-26M184 44q8-14 0-26" stroke="#9a1008" stroke-width="4"/></g>`;
-  let tl = ""; if (trade) for (let k = 0; k < sw.max; k++){ const x0 = 62 + k * 76, used = k < sw.max - sw.left; tl += `<g filter="url(#txr2)" stroke="#0e0502" stroke-width="5" stroke-linecap="round" fill="none"><path d="M${x0} 12L${x0 + 2} 80M${x0 + 16} 10L${x0 + 18} 82M${x0 + 32} 13L${x0 + 34} 78"/><path d="M${x0 - 8} 70L${x0 + 42} 24" stroke="#9a1008" stroke-width="5" style="opacity:${used ? 1 : 0};transition:opacity .4s"/></g>`; }
+  let tl = ""; if (trade) for (let k = 0; k < sw.max; k++){ const x0 = sw.max > 3 ? 34 + k * 50 : 62 + k * 76, used = k < sw.max - sw.left; tl += `<g filter="url(#txr2)" stroke="#0e0502" stroke-width="5" stroke-linecap="round" fill="none"><path d="M${x0} 12L${x0 + 2} 80M${x0 + 16} 10L${x0 + 18} 82M${x0 + 32} 13L${x0 + 34} 78"/><path d="M${x0 - 8} 70L${x0 + 42} 24" stroke="#9a1008" stroke-width="5" style="opacity:${used ? 1 : 0};transition:opacity .4s"/></g>`; }
   const note = txPaper({ id: "swnote", x: 235, y: 265, r: -2.4, w: 310, h: 410, seed: 77, k: 1.1, tl: 98, tr: -2 }, `
    <svg class="tsv" viewBox="0 0 310 410">${txScratches(310, 410, 9, 13)}${cand}${txBlot(310, 410, 5, 3, .5)}</svg>
    <div class="tink" style="left:0;right:0;top:${long ? 160 : 176}px;font-size:${long ? 23 : 46}px;line-height:1.05;letter-spacing:${long ? ".04em" : ".16em"};padding:0 ${long ? 8 : 22}px;color:#0e0502;filter:url(#txr2);text-shadow:0 0 2px #0e0502,2px 3px 5px rgba(40,14,2,.5)">${esc(sw.title)}</div>
-   <div class="tink" style="left:26px;right:26px;top:${long ? 232 : 244}px;font-size:${trade ? 22 : 18}px;line-height:1.15;font-style:italic;font-weight:bold;filter:url(#txr2)">${trade ? "Trade up to three." : esc(sw.sub)}</div>
+   <div class="tink" style="left:26px;right:26px;top:${long ? 232 : 244}px;font-size:${trade ? 22 : 18}px;line-height:1.15;font-style:italic;font-weight:bold;filter:url(#txr2)">${trade ? "Trade up to " + (sw.max === 5 ? "five" : "three") + "." : esc(sw.sub)}</div>
    ${trade ? `<svg class="tsv" viewBox="0 0 310 100" style="top:268px;height:100px">${tl}</svg>` : `<div class="tink" id="swxp" style="left:20px;right:20px;top:306px;font-size:19px;font-weight:bold;color:#3a1608">${sw.xp && sw.xp.txt ? esc(sw.xp.txt) : ""}</div>`}
    <div class="tink" id="swmsg" style="left:22px;right:22px;bottom:8px;font-size:16px;font-style:italic;font-weight:bold;opacity:.85"></div>`);
   const shelf = sw.offered.map((o, i) => txCard(o.shown || o.id, { x: first ? 2300 : o.x, y: o.y, r: o.r, w: 210, i, a: o.taken ? "" : "off", cls: (o.taken ? "gone" : "") + (!o.taken && byId[o.id] && isLocked(byId[voBase(o.id)] || byId[o.id]) ? " new" : "") }) ).join("");
@@ -11997,9 +11997,40 @@ async function swapAdd(){
 }
 
 /* ---------- respite ---------- */
+// A character offered at the respite may come with innate enchantments. The chance climbs with every Tavernkeeper beaten; from the 2nd on, none comes bare.
+function respiteInnate(id, bosses){
+  const c = byId[id]; if (!c || c.type !== "character") return id;
+  const have = [...asArr(c.innate_enchantment)], added = [...(c.rgEns || [])], rnd = Math.random;
+  let x = 0;
+  if (bosses >= 2){ if (!have.length) x = 1; else if (rnd() < .3) x = 1; if (bosses >= 3 && rnd() < Math.min(.6, .2 * (bosses - 2))) x++; }
+  else if (rnd() < (bosses === 1 ? .35 : .1)) x = 1;
+  x = Math.min(x, 3);
+  const R = c.red_points || 0, G = c.green_points || 0, fr = R + G ? R / (R + G) : .5, fg = 1 - fr;
+  for (let j = 0; j < x; j++){
+    const w = {};
+    RED_EN.forEach(e => w[e] = R * 2 * Math.pow(fr * 2, 2) + .3);
+    GREEN_EN.forEach(e => w[e] = G * 2 * Math.pow(fg * 2, 2) + .3);
+    Object.keys(UTIL_EN).forEach(e => w[e] = UTIL_EN[e]);
+    Object.keys(w).forEach(e => { if (!STACKS.has(e) && have.includes(e)) w[e] = 0; });
+    const names = Object.keys(w).filter(e => w[e] > 0); if (!names.length) break;
+    let t = names.reduce((q, e) => q + w[e], 0) * rnd(), pick = names[names.length - 1];
+    for (const e of names){ t -= w[e]; if (t <= 0){ pick = e; break; } }
+    have.push(pick); added.push(pick);
+  }
+  if (added.length === (c.rgEns || []).length) return id;
+  const vid = (c.base || id) + "__" + added.sort().join("__"); rgEnsure(vid); return vid;
+}
 function respite(n){
-  const ids = cards.filter(c => !c.token && !c.rogue && canTake(c.id)), ch = shuffle(ids.filter(c => c.type === "character")), ot = shuffle(ids.filter(c => c.type !== "character"));
-  swap({ title: "RESPITE", sub: "Trade up to three of your cards for ones from the shelf.", offered: shuffle([...ch.slice(0, 3), ...ot.slice(0, 4)]).map(c => c.id), left: 3, add: false, node: n });
+  const bosses = (RG.st && RG.st.acts) || 0, N = 12;
+  const std = cards.filter(c => !c.token && !c.rogue && canTake(c.id));
+  // new cards (the ones not yet unlocked) get a share of the shelf, so the keeper's table shows things you have not seen
+  const rg = shuffle(cards.filter(c => c.rogue && !c.token && byId[c.id])).sort((x, y) => (isLocked(y) ? 1 : 0) - (isLocked(x) ? 1 : 0)).slice(0, 4);
+  const ch = shuffle(std.filter(c => c.type === "character")), ot = shuffle(std.filter(c => c.type !== "character"));
+  const wantCh = Math.max(0, N / 2 - rg.filter(c => c.type === "character").length), need = N - rg.length;
+  let pick = [...rg, ...ch.slice(0, wantCh), ...ot.slice(0, need - Math.min(wantCh, ch.length))];
+  const have = new Set(pick.map(c => c.id));
+  for (const c of shuffle([...ch.slice(wantCh), ...ot.slice(need - Math.min(wantCh, ch.length))])){ if (pick.length >= N) break; if (!have.has(c.id)){ pick.push(c); have.add(c.id); } }
+  swap({ title: "RESPITE", sub: "Trade up to five of your cards for ones from the shelf.", offered: shuffle(pick).slice(0, N).map(c => respiteInnate(c.id, bosses)), left: 5, add: false, node: n });
 }
 /* ---------- sorcerer ---------- */
 // Enchantments that may be put on a character more than once. The rest can only be carried once.
