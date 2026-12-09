@@ -5409,6 +5409,7 @@ function renderPlay(){
   const P = $("#play");
   let raf = 0, nx = 0, ny = 0, cx = 0, cy = 0;
   const upd = () => {
+    if ($("#am").classList.contains("on")){ raf = 0; return; }
     cx += (nx - cx) * .12; cy += (ny - cy) * .12;
     P.style.setProperty("--px", cx.toFixed(3)); P.style.setProperty("--py", cy.toFixed(3));
     if (CL.on) clReanchor();
@@ -5416,6 +5417,7 @@ function renderPlay(){
   };
   addEventListener("mousemove", e => {
     if (CURTAB !== "play" || !document.body.classList.contains("fit")) return;
+    if ($("#am").classList.contains("on")) return;
     const r = P.getBoundingClientRect(); if (!r.width) return;
     nx = ((e.clientX - r.left) / r.width - .5) * 2; ny = ((e.clientY - r.top) / r.height - .5) * 2;
     if (!raf) raf = requestAnimationFrame(upd);
@@ -5532,24 +5534,94 @@ function openAct(){
     att: c.type === "prescription" ? [["rmpres","Remove (banish)"]] : [],
     discard: [...(c.type === "enchantment" ? [] : [["hand","Back to hand"]]),[quick ? "activate" : "play", quick ? "Activate" : "Play"]]
   }[act.zone];
-  const attl = (entry && entry.att.length) ? `<details class="attl"><summary>Attached cards (${entry.att.length})</summary>${entry.att.map((a,k) => `<button data-att="${k}"><img src="${esc(img(byId[a]))}" alt=""><span>${esc(byId[a].name)} <span class="stat">${cap(byId[a].type)}</span></span></button>`).join("")}</details>` : "";
-  let cg = "";
-  let infl = "";
-  if (entry && (entry.inf || []).length) infl = `<details class="attl"><summary>Inflictions (${entry.inf.length})</summary>${entry.inf.map((x, k) => `<div class="infr"><div><b>${esc(inflName(x.id))}${x.by === me() ? "" : " (cast by " + esc(((net.players[x.by] || {}).name) || "an opponent") + ")"}</b><span>${esc(INFL[inflName(x.id)] || "")}</span></div>${x.by === me() && x.exp === undefined ? `<button class="mini" data-do="infoff:${k}">Turn off &amp; banish</button>` : ""}</div>`).join("")}</details>`;
-  const note2 = entry && entry.att.length ? `<p class="stat" style="margin:6px 0 0;font-size:12px">If this card leaves play, its attached cards go to the Banished pile.</p>` : "";
-  $("#am .box").innerHTML = `<img src="${esc(imgBig(c))}" alt="${esc(c.name)}"><h2>${esc(c.name)}</h2><div class="sw">${statsHTML(c, entry ? effOf(entry) : null, act.zone === "att" ? 0 : packSur(id, act.zone))}</div>${attl}${infl}${cg}
-    <div class="row">${opts.map(([k,l]) => `<button data-do="${k}" class="${k === "play" || k === "activate" ? "go" : ""}">${l}</button>`).join("")}${act.zone === "att" ? `<button data-do="back">Back</button>` : ""}<button data-do="close">Cancel</button></div>${note2}`;
-  // Long ability and condition text lives behind one click, so the card and its buttons always fit.
-  const ens = [...document.querySelectorAll("#am .box .sw .en")];
-  if (ens.length){
-    const d = document.createElement("details"), sm = document.createElement("summary");
-    d.className = "abil";
-    const nm = ens.map(x => (x.querySelector("b") || {}).textContent || "").map(t => t.replace(/^(Innate condition|Condition|Infliction):\s*/, "")).filter(Boolean);
-    sm.textContent = "Abilities: " + (nm.length > 3 ? nm.slice(0, 3).join(", ") + " +" + (nm.length - 3) : nm.join(", "));
-    d.append(sm); ens[0].before(d); ens.forEach(x => d.append(x));
+  // The card sheet: card + innates on the left, name / stats / attachments / conditions on the right.
+  const sh = document.createElement("div");
+  sh.innerHTML = statsHTML(c, entry ? effOf(entry) : null, act.zone === "att" ? 0 : packSur(id, act.zone), true);
+  const tiles = {}; sh.querySelectorAll(".sg:not(.tr)>div").forEach(d => { const lab = d.querySelector("i").textContent; tiles[lab] = { cls: d.className, v: d.querySelector("b").textContent, sm: (d.querySelector("small") || {}).textContent || "" }; });
+  const traits = [...sh.querySelectorAll(".sg.tr>div")].map(d => [d.querySelector("i").textContent, d.querySelector("b").textContent]).filter(([l]) => !/Condition$|^Inflicts$|^Inflictions$/.test(l) || /Immunity/.test(l));
+  const head = (sh.querySelector(".sh") || {}).textContent || "";
+  const items = [];
+  sh.querySelectorAll(".en").forEach(d => {
+    const nm = (d.querySelector("b") || {}).textContent || "", tx = (d.querySelector("span") || {}).textContent || "";
+    if (d.classList.contains("inf")) return;
+    if (d.classList.contains("cn")) items.push({ k: "cn", name: nm.replace(/^(Innate condition|Condition):\s*/, ""), text: tx });
+    else items.push({ k: "in", name: nm, text: tx });
+  });
+  const seen = new Set();
+  if (entry) { try { condTexts(entry).forEach(([n, t]) => items.push({ k: "cn", name: n, text: t, aff: true })); } catch (_) {} }
+  if (entry) (entry.inf || []).forEach((x, k) => {
+    const nm = inflName(x.id); seen.add(nm);
+    items.push({ k: "inf", name: nm, text: INFL[nm] || "", by: x.by === me() ? "" : ((net.players[x.by] || {}).name || "an opponent"), off: x.by === me() && x.exp === undefined ? k : -1 });
+  });
+  sh.querySelectorAll(".en.inf").forEach(d => {
+    const nm = ((d.querySelector("b") || {}).textContent || "").replace(/^Infliction:\s*/, "");
+    if (!seen.has(nm)) items.push({ k: "inf", name: nm, text: (d.querySelector("span") || {}).textContent || "", by: "", off: -1 });
+  });
+  DX.items = items;
+  const isCh = c.type === "character";
+  const ins = items.filter(x => x.k === "in"), cds = items.filter(x => x.k !== "in");
+  const idx = x => items.indexOf(x);
+  const orb = x => `<button class="dxorb" data-dx="${idx(x)}"><i>${esc((x.name.match(/[A-Za-z]/) || ["?"])[0].toUpperCase())}</i><span>${esc(x.name)}</span></button>`;
+  const chip = x => `<button class="dxchip ${x.k}" data-dx="${idx(x)}">${x.k === "inf" ? "☣" : "✦"} ${esc(x.name)}</button>`;
+  const plq = (lab, key) => { const t = tiles[key]; return `<div class="dxplq ${t ? t.cls : ""}"><em>${lab}</em><b>${t ? esc(t.v) : "0"}</b></div>`; };
+  const numKeys = ["Attack", "Health", "Red Points", "Green Points", "Blood Cost", "Token Cost"];
+  const top = isCh || c.type === "prescription" ? plq("Attack", "Attack") + plq("Defense", "Health") : "";
+  const minis = numKeys.filter(k => tiles[k] && (!(isCh || c.type === "prescription") || !/^(Attack|Health)$/.test(k))).map(k => `<div class="dxmini ${tiles[k].cls}"><i>${k}</i><b>${esc(tiles[k].v)}</b>${tiles[k].sm ? `<small>${esc(tiles[k].sm)}</small>` : ""}</div>`).join("");
+  const stars = c.tier ? [1, 2, 3].map(n => `<s class="${n <= c.tier ? "on" : ""}">★</s>`).join("") : "";
+  const nmLen = c.name.length, nmCls = nmLen > 22 ? "xs" : nmLen > 15 ? "sm" : "";
+  let slots = "";
+  if (entry){
+    slots = `<div class="dxsec">Attachments</div><div class="dxslots">${[0, 1, 2].map(k => entry.att[k] && byId[entry.att[k]]
+      ? `<button class="dxslot full" data-att="${k}" title="${esc(byId[entry.att[k]].name)}"><img src="${esc(img(byId[entry.att[k]]))}" alt=""><span>${esc(byId[entry.att[k]].name)}</span></button>`
+      : `<div class="dxslot"><span>Empty</span></div>`).join("")}</div>`;
   }
+  const trH = traits.length ? `<div class="dxtr">${traits.map(([l, v]) => `<div><i>${esc(l)}</i><b>${esc(v)}</b></div>`).join("")}</div>` : "";
+  const condH = `<div class="dxsec">${isCh ? "Conditions" : "Effect"}</div><div class="dxchips">${cds.length ? cds.map(chip).join("") : `<span class="dxnone">${isCh ? "None" : ""}</span>`}</div>${trH}`;
+  const note2 = entry && entry.att.length ? `<div class="dxfoot">If this card leaves play, its attached cards go to the Banished pile.</div>` : "";
+  $("#am .box").className = "box dx" + (c.tier === 3 ? " t3" : "");
+  $("#am .box").innerHTML = `<div class="dxs">
+    <div class="dxl dxg" style="--k:-30"></div>
+    ${ins.length ? `<div class="dxl dxrail" style="--k:20;--d:.05s"><div class="dxorbs">${ins.map(orb).join("")}</div><div class="dxlab">${isCh ? "Innates" : "Abilities"}</div></div>` : ""}
+    <div class="dxl dxcard" style="--k:36;--d:0s"><img class="dxi" src="${esc(imgBig(c))}" alt="${esc(c.name)}"><u></u></div>
+    <div class="dxl dxn" style="--k:24;--d:.08s"><div class="dxnb"><div class="dxnm ${nmCls}">${esc(c.name)}</div><div class="dxty">${esc(head.replace(/\s*·\s*★+/, ""))}</div></div><div class="dxst">${stars}</div></div>
+    <div class="dxl dxpw" style="--k:12;--d:.12s"><div class="dxp">
+      ${top ? `<div class="dxad">${top}</div>` : ""}${minis ? `<div class="dxminis">${minis}</div>` : ""}
+      ${slots}${condH}
+      <div class="dxr" id="dxr"></div>${note2}
+    </div></div>
+    <div class="dxl dxb" style="--k:4;--d:.18s"><div class="row">${opts.map(([k,l]) => `<button data-do="${k}" class="${k === "play" || k === "activate" ? "go" : ""}">${l}</button>`).join("")}${act.zone === "att" ? `<button data-do="back">Back</button>` : ""}<button data-do="close">Cancel</button></div></div>
+  </div>`;
+  dxPick(items.length ? 0 : -1);
   $("#am").classList.add("on");
+  dxStart();
 }
+// Show one ability / condition / infliction in the readout panel.
+function dxPick(i){
+  const r = $("#dxr"); if (!r) return;
+  const x = DX.items[i];
+  document.querySelectorAll("#am [data-dx]").forEach(b => b.classList.toggle("sel", +b.dataset.dx === i));
+  if (!x){ r.innerHTML = `<div class="dxhint">Nothing special about this card.</div>`; return; }
+  const lab = { in: isInnateLabel(), cn: x.aff ? "Afflicted" : "Condition", inf: "Infliction" }[x.k];
+  r.innerHTML = `<div class="dxrh"><b>${esc(x.name)}</b><em>${lab}</em></div><p>${esc(x.text)}</p>${x.by ? `<p class="dxby">Cast by ${esc(x.by)}.</p>` : ""}${x.off >= 0 ? `<button class="mini" data-do="infoff:${x.off}">Turn off &amp; banish</button>` : ""}`;
+}
+function isInnateLabel(){ try { const id = act.zone === "inplay" ? play.inplay[act.i].id : act.zone === "att" ? play.inplay[act.p].att[act.i] : zl(act.zone)[act.i]; return byId[id].type === "character" ? "Innate" : "Ability"; } catch (_) { return "Ability"; } }
+// Parallax for the card sheet: layers drift at different depths with the cursor, and sway gently when it rests.
+const DX = { items: [], raf: 0, tx: 0, ty: 0, cx: 0, cy: 0, last: 0 };
+function dxStart(){
+  DX.tx = DX.ty = DX.cx = DX.cy = 0; DX.last = performance.now();
+  if (MENU_REDUCED || DX.raf) return;
+  const loop = ts => {
+    const box = document.querySelector("#am .dxs");
+    if (!box || !$("#am").classList.contains("on")){ DX.raf = 0; return; }
+    const idle = ts - DX.last > 1600;
+    const sx = idle ? Math.sin(ts / 1900) * .3 : 0, sy = idle ? Math.cos(ts / 2500) * .2 : 0;
+    DX.cx += (DX.tx + sx - DX.cx) * .09; DX.cy += (DX.ty + sy - DX.cy) * .09;
+    box.style.setProperty("--tx", DX.cx.toFixed(4)); box.style.setProperty("--ty", DX.cy.toFixed(4));
+    DX.raf = requestAnimationFrame(loop);
+  };
+  DX.raf = requestAnimationFrame(loop);
+}
+$("#am").addEventListener("pointermove", e => { DX.tx = (e.clientX / innerWidth - .5) * 2; DX.ty = (e.clientY / innerHeight - .5) * 2; DX.last = performance.now(); }, { passive: true });
 
 // Close the action menu.
 function closeAct(){ act = null; $("#am").classList.remove("on"); }
@@ -8120,7 +8192,9 @@ $("#cm").onclick = e => {
   }
 };
 $("#am").onclick = e => {
-  if (e.target.id === "am") return closeAct();
+  if (e.target.id === "am" || e.target.classList.contains("dxs") || e.target.classList.contains("box")) return closeAct();
+  const dxb = e.target.closest("[data-dx]");
+  if (dxb) return dxPick(+dxb.dataset.dx);
   const a = e.target.closest("[data-att]");
   if (a && act && act.zone === "inplay"){ act = { zone: "att", p: act.i, i: +a.dataset.att }; return openAct(); }
   const b = e.target.closest("[data-do]");
@@ -10748,6 +10822,75 @@ body.rgx>*:not(#rg):not(#ask):not(#lvpop){display:none!important}
 .scrc.stamp .chip{transform:translateX(-50%) scale(1);transition-delay:.35s}
 .scshard{position:absolute;width:320px;height:468px;z-index:44;background:url("art/Prescription_Card_-_Cover.png") center/cover;border-radius:14px;transition:transform 1.4s cubic-bezier(.1,.7,.3,1),opacity 1.4s}
 #scend{position:absolute;left:0;right:0;top:930px;text-align:center;font-size:34px;font-style:italic;color:#f1dfb8;text-shadow:0 0 20px var(--ac),0 2px 4px #000;opacity:0;transition:opacity 1s;z-index:70}
+
+/* ---- the card sheet (click a card in play) ---- */
+#am.on{background:radial-gradient(ellipse at 50% 48%,rgba(46,26,12,.62),rgba(4,2,1,.93) 75%)}
+#am .box.dx{background:none;clip-path:none;box-shadow:none;overflow:visible;padding:0;max-width:none;width:1020px;max-height:none;text-align:left;perspective:1900px}
+.dxs{--tx:0;--ty:0;position:relative;height:720px;transform-style:preserve-3d;transform:rotateY(calc(var(--tx)*5deg)) rotateX(calc(var(--ty)*-3.5deg));will-change:transform}
+.dxl{position:absolute;translate:calc(var(--tx)*var(--k,0)*1px) calc(var(--ty)*var(--k,0)*.65px);animation:dxin .5s cubic-bezier(.2,.8,.25,1) var(--d,0s) both}
+@keyframes dxin{from{opacity:0;transform:translateY(22px) scale(.96)}to{opacity:1;transform:none}}
+.dxg{inset:-90px -80px;background:radial-gradient(closest-side at 38% 45%,rgba(240,162,74,.2),transparent),radial-gradient(closest-side at 78% 58%,rgba(120,60,20,.22),transparent);pointer-events:none;animation:none}
+/* left: innates + the card */
+.dxrail{left:0;top:90px;width:190px;height:480px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start}
+.dxorbs{display:flex;flex-direction:column;gap:12px;padding:10px 0 10px 14px;border:3px solid #c79a55;border-right:0;border-radius:10px 0 0 10px;max-height:350px;overflow:visible;position:relative}
+.dxorbs::before,.dxorbs::after{content:"";position:absolute;left:-3px;width:16px;height:3px;background:#c79a55}.dxorbs::before{top:-3px}.dxorbs::after{bottom:-3px}
+.dxorb{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;width:150px}
+.dxorb i{flex:0 0 46px;height:46px;border-radius:50%;display:grid;place-items:center;font:700 22px var(--display);font-style:normal;color:#fbe7b0;background:radial-gradient(circle at 35% 30%,#b8782f,#5a3414 70%);border:2px solid #e0b46a;box-shadow:0 3px 8px rgba(0,0,0,.65),inset 0 0 8px rgba(0,0,0,.5);transition:transform .15s,box-shadow .15s}
+.dxorb span{font:600 13px var(--display);color:#f1e0b4;text-shadow:0 1px 2px #000;line-height:1.1;max-width:84px}
+.dxorb:hover i,.dxorb.sel i{transform:scale(1.1);box-shadow:0 0 16px rgba(255,190,90,.8),0 3px 8px rgba(0,0,0,.65),inset 0 0 8px rgba(0,0,0,.5)}
+.dxorb.sel span{color:#ffd88a}
+.dxlab{font:700 22px var(--display);letter-spacing:3px;color:#e0b46a;text-shadow:0 2px 4px #000;padding-left:6px;display:flex;align-items:center;gap:6px}
+.dxlab::before{content:"↓";font-size:20px;opacity:.85}
+.dxcard{left:150px;top:30px;width:380px;height:600px;display:flex;align-items:center;justify-content:center;transform-style:preserve-3d}
+.dxcard{--ang:-2deg}
+#am .box.dx img.dxi{display:block;margin:0;max-width:370px;max-height:590px;width:auto;height:auto;border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.8),0 0 0 2px rgba(0,0,0,.7);rotate:-2deg;position:relative}
+.dxcard u{position:absolute;inset:0;margin:auto;pointer-events:none;border-radius:12px;rotate:-2deg;mix-blend-mode:soft-light;background:linear-gradient(115deg,transparent calc(30% + var(--tx)*22%),rgba(255,236,190,.55) calc(42% + var(--tx)*22%),transparent calc(54% + var(--tx)*22%));width:min(370px,100%);height:min(590px,100%)}
+.t3 .dxcard u{mix-blend-mode:color-dodge;opacity:.22;background:linear-gradient(115deg,transparent calc(25% + var(--tx)*25%),rgba(255,120,200,.5) calc(36% + var(--tx)*25%),rgba(120,220,255,.5) calc(46% + var(--tx)*25%),rgba(255,230,120,.5) calc(56% + var(--tx)*25%),transparent calc(68% + var(--tx)*25%))}
+/* name ribbon */
+.dxn{left:535px;top:8px;width:480px;height:92px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 38px;background:linear-gradient(100deg,#9a7646,#765a36 50%,#8a6a3e);clip-path:polygon(0 12%,2.5% 0,12% 8%,30% 0,52% 7%,76% 0,92% 6%,100% 0,98.5% 40%,100% 86%,96% 100%,74% 93%,48% 100%,24% 94%,8% 100%,1% 90%,3% 50%);filter:drop-shadow(0 6px 8px rgba(0,0,0,.7))}
+.dxnb{min-width:0}.dxnm{font:700 38px/1.05 var(--display);color:#2a1507;text-shadow:0 1px 0 rgba(255,225,160,.35);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px}
+.dxnm.sm{font-size:30px}.dxnm.xs{font-size:23px}
+.dxty{font:600 13px var(--display);letter-spacing:2px;text-transform:uppercase;color:#4a2d12;margin-top:3px}
+.dxst{display:flex;gap:2px;flex:0 0 auto}.dxst s{text-decoration:none;font-size:38px;line-height:1;color:#4d3418;text-shadow:0 1px 0 rgba(255,225,160,.25)}
+.dxst s.on{color:#ffcf4d;text-shadow:0 0 10px rgba(255,190,50,.8),0 2px 2px #5a3200;animation:dxtw 2.6s ease-in-out infinite}.dxst s.on:nth-child(2){animation-delay:.3s}.dxst s.on:nth-child(3){animation-delay:.6s}
+@keyframes dxtw{50%{transform:scale(1.12) rotate(5deg)}}
+/* info panel */
+.dxpw{left:520px;top:112px;width:490px;height:520px;filter:drop-shadow(0 10px 14px rgba(0,0,0,.75))}
+.dxp{width:100%;height:100%;box-sizing:border-box;padding:20px 26px 18px;display:flex;flex-direction:column;gap:8px;background:radial-gradient(ellipse at 50% 40%,transparent 55%,rgba(0,0,0,.4) 100%),linear-gradient(100deg,#6a5033,#59422a 50%,#654a2f);clip-path:polygon(2% 0,50% 1%,97% 0,100% 2.5%,99% 48%,100% 97%,55% 100%,3% 99%,0 97%,1.2% 50%,0 3%);overflow:hidden}
+.dxad{display:flex;gap:18px}
+.dxplq{flex:1;height:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,#2d1b0e,#1c0f07);clip-path:polygon(0 8%,4% 0,18% 6%,40% 0,66% 7%,88% 0,100% 6%,98% 40%,100% 92%,86% 100%,60% 94%,32% 100%,10% 93%,0 100%,2% 50%);box-shadow:inset 0 0 18px rgba(0,0,0,.7)}
+.dxplq em{font:700 13px var(--display);font-style:normal;letter-spacing:4px;text-transform:uppercase;color:#bfa77c}
+.dxplq b{font:700 46px/1 var(--display);color:#f6d68a;text-shadow:0 0 14px rgba(255,180,70,.45),0 2px 3px #000}
+.dxplq.up b{color:#9fe8a0;text-shadow:0 0 14px rgba(110,230,120,.5),0 2px 3px #000}.dxplq.dn b{color:#ff9d86;text-shadow:0 0 14px rgba(255,100,70,.5),0 2px 3px #000}
+.dxminis{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+.dxmini{display:flex;align-items:baseline;gap:5px;padding:2px 8px;background:rgba(20,10,4,.55);border:1px solid rgba(224,180,106,.35);border-radius:14px;font-family:var(--display)}
+.dxmini i{font-style:normal;font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:#bfa77c}.dxmini b{font-size:16px;color:#f1e0b4}
+.dxmini.blood b{color:#ff8d78}.dxmini.dry b{color:#9ad0ff}.dxmini.up b{color:#9fe8a0}.dxmini.dn b{color:#ff9d86}.dxmini small{font-size:10px;color:#bfa77c}
+.dxsec{font:700 14px var(--display);letter-spacing:5px;text-transform:uppercase;text-align:center;color:#e0b46a;display:flex;align-items:center;gap:10px;margin-top:2px}
+.dxsec::before,.dxsec::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,transparent,rgba(224,180,106,.6),transparent)}
+.dxslots{display:flex;justify-content:center;gap:22px}
+.dxslot{all:unset;box-sizing:border-box;width:64px;height:84px;border-radius:7px;border:2px dashed rgba(224,180,106,.4);background:rgba(15,8,3,.45);display:grid;place-items:center;position:relative}
+.dxslot>span{font:600 11px var(--display);letter-spacing:1px;color:rgba(224,180,106,.45);text-transform:uppercase}
+.dxslot.full{cursor:pointer;border:2px solid #e0b46a;background:#1a0f07;overflow:hidden;transition:transform .15s,box-shadow .15s}
+.dxslot.full:hover{transform:translateY(-4px) scale(1.07);box-shadow:0 6px 14px rgba(0,0,0,.7),0 0 12px rgba(255,190,90,.5)}
+#am .dxslot img{display:block;width:100%;height:100%;object-fit:cover;max-height:none;margin:0;border-radius:0}
+.dxslot.full>span{position:absolute;left:0;right:0;bottom:0;padding:8px 2px 2px;background:linear-gradient(transparent,rgba(0,0,0,.88));font-size:9px;color:#f1e0b4;text-align:center;line-height:1.05}
+.dxchips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;min-height:26px}
+.dxchip{all:unset;cursor:pointer;padding:3px 12px;border-radius:14px;font:600 13px var(--display);color:#f1e0b4;background:rgba(80,40,110,.7);border:1px solid #b88bdc;transition:transform .15s,box-shadow .15s}
+.dxchip.inf{background:rgba(40,90,35,.75);border-color:#8fd27f}
+.dxchip:hover,.dxchip.sel{transform:translateY(-2px);box-shadow:0 0 12px rgba(255,200,120,.55)}.dxchip.sel{color:#fff2cf;border-color:#ffd88a}
+.dxnone{font:italic 13px var(--display);color:rgba(224,180,106,.5);align-self:center}
+.dxtr{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font:12px var(--display)}.dxtr i{font-style:normal;color:#bfa77c;margin-right:5px}.dxtr b{color:#f1e0b4}
+.dxr{flex:1;min-height:90px;overflow:auto;padding:8px 12px;background:rgba(15,8,3,.55);border:1px solid rgba(224,180,106,.3);border-radius:6px;font-family:var(--display);color:#f1e0b4}
+.dxr p{margin:3px 0 0;font-size:14px;line-height:1.3}.dxrh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.dxrh b{font-size:17px;color:#ffd88a}.dxrh em{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#bfa77c;font-style:normal}
+.dxby{color:#bfa77c}.dxhint{font-style:italic;opacity:.6;font-size:13px}.dxr .mini{margin-top:6px}
+.dxfoot{font:italic 11px var(--display);text-align:center;color:rgba(241,224,180,.55)}
+/* action buttons */
+.dxb{left:0;right:0;top:654px;display:flex;justify-content:center}
+#am .dxb .row{position:static;margin:0;padding:0;background:none;gap:16px}
+#am .dxb .row button{font:700 20px var(--display);letter-spacing:2px;padding:10px 34px;color:#f0d9a8;background:linear-gradient(160deg,#3a2412,#1f1108);border:2px solid #c79a55;border-radius:3px;box-shadow:0 5px 12px rgba(0,0,0,.7);cursor:pointer;transition:transform .15s,box-shadow .15s,background .15s}
+#am .dxb .row button:hover{transform:translateY(-3px);box-shadow:0 9px 16px rgba(0,0,0,.75),0 0 14px rgba(255,190,90,.4)}
+#am .dxb .row button.go{background:linear-gradient(160deg,#c47a2a,#7a4414);color:#fff2cf;border-color:#ffd88a}
 </style>
 <script id="rgscript">
 /* ===== The Tavern: roguelike mode for Play Solo (inert inside the AI frame) ===== */
