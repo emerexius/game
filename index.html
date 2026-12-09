@@ -11156,7 +11156,35 @@ function warnBox(){
 }
 
 /* ---------- battles ---------- */
+// The Tavernkeeper never plays the same deck twice: every fight is a fresh random pull from the whole card pool.
+// A strategy still holds it together: two random Patron themes lean the picks (their characters and tools score higher), with a lot of 3-star characters.
+function buildBossDeck(depth){
+  const rnd = mulberry((Math.random() * 4294967296) | 0);
+  const sh = a => { for (let i = a.length - 1; i > 0; i--){ const j = (rnd() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const themes = sh(PATRONS.slice()).slice(0, 2);
+  const tCore = new Set(), tSp = new Set();
+  themes.forEach(t => { t.core.map(C).forEach(x => tCore.add(x)); t.sp.forEach(x => tSp.add(x)); });
+  BOSS.core.map(C).forEach(x => { if (rnd() < .35) tCore.add(x); });
+  BOSS.sp.forEach(x => { if (rnd() < .35) tSp.add(x); });
+  const d = {};
+  const want = { 3: 8 + ((rnd() * 4) | 0), 2: 3 + ((rnd() * 2) | 0), 1: 2 + ((rnd() * 2) | 0) };   // about fifteen characters, mostly 3-star
+  const allCh = cards.filter(c => c.type === "character" && !c.token && (!c.rogue || tCore.has(c.id)));
+  for (const t of [3, 2, 1]){
+    const T = allCh.filter(c => c.tier === t).map(c => ({ c, k: rnd() + (tCore.has(c.id) ? .4 : 0) })).sort((x, y) => y.k - x.k);
+    let q = want[t];
+    for (const x of T){ if (q <= 0) break; d[x.c.id] = 1; q--; }
+    if (t < 3) for (const x of T){ if (q <= 0) break; if (d[x.c.id] === 1 && rnd() < .5){ d[x.c.id] = 2; q--; } }
+  }
+  const spAll = cards.filter(c => c.type !== "character" && !c.token && (!c.rogue || tSp.has(c.id)) && byId[c.id]);
+  const sp = spAll.map(c => ({ c, k: rnd() + (tSp.has(c.id) ? .45 : 0) })).sort((x, y) => y.k - x.k);
+  let q = 30;
+  for (const x of sp){ if (q <= 0) break; d[x.c.id] = 1; q--; }
+  for (const x of sp){ if (q <= 0) break; if (tSp.has(x.c.id) && d[x.c.id] === 1){ d[x.c.id] = 2; q--; } }
+  for (let g = 0; q > 0 && g < 4000; g++){ const c = sp[(rnd() * sp.length) | 0].c; if ((d[c.id] || 0) < 2){ d[c.id] = (d[c.id] || 0) + 1; q--; } }
+  return sanitize(d, true);
+}
 function buildDeck(p, depth, boss){
+  if (boss) return buildBossDeck(depth);
   const rnd = mulberry(p.seed * 7919 + (boss ? depth : Math.min(depth, 12) >> 2));
   const mix = boss ? { 1: 3, 2: 3, 3: 9 } : depth < 3 ? { 1: 8, 2: 6, 3: 1 } : depth < 6 ? { 1: 6, 2: 6, 3: 3 } : depth < 10 ? { 1: 4, 2: 6, 3: 5 } : { 1: 3, 2: 6, 3: 6 };
   const sh = a => { for (let i = a.length - 1; i > 0; i--){ const j = (rnd() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -11217,7 +11245,7 @@ function enchantDeck(deck, bosses, rnd){
 }
 RG.enchantDeck = enchantDeck;
 function beginBattle(n){
-  const st = RG.st, boss = n.type === "boss", p = boss ? BOSS : PATRONS[n.pi], deck = enchantDeck(buildDeck(p, st.depth, boss), st.acts || 0, mulberry((st.seed | 0) + st.depth * 131 + (boss ? 977 : (n.pi || 0) * 17) + 5));
+  const st = RG.st, boss = n.type === "boss", p = boss ? BOSS : PATRONS[n.pi], deck = enchantDeck(buildDeck(p, st.depth, boss), st.acts || 0, (boss ? mulberry((Math.random() * 4294967296) | 0) : mulberry((st.seed | 0) + st.depth * 131 + (n.pi || 0) * 17 + 5)));
   RG.battle = { node: n, boss, deck, p, t0: Date.now() };
   RG.params = "&pd=" + encodeURIComponent(JSON.stringify(deck)) + "&lv=" + lvOf(boss).toFixed(2) + (boss ? "&boss=1" : "") + "&vr=" + encodeURIComponent(JSON.stringify(Object.keys(st.deck).filter(k => k.indexOf("__") > 0)));
   view(`<div class="rg-bg"></div>`);   // stay covered (and dark) until the table is ready, so the menu never shows through
