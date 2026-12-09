@@ -2961,7 +2961,7 @@ const ORDER = ["character","prescription","enchantment","envision","infliction",
 // Deck rules: copies per card, minimum deck size, and the per-group card caps.
 const MAX_COPIES = 2, MIN_DECK = 30, MAX_DECK = 45;
 const MAX_CH = 15, MAX_OT = 30;   // real decks: at most 15 characters and 30 other cards (the Tavern has no such split)
-const grpMax = g => g === "character" ? MAX_CH : MAX_OT;
+const grpMax = g => BOT ? 99 : g === "character" ? MAX_CH : MAX_OT;   // the hidden Tavernkeeper frame plays boss decks, which are exempt
 // Largest allowed size for a group ("character" or "other").
 const deckTotal = () => groupTotal("character") + groupTotal("other");
 // Copies of one card allowed in a deck: 1 for three-star cards, otherwise MAX_COPIES.
@@ -3118,8 +3118,8 @@ function problems(){
   const p = [], c = groupTotal("character"), o = groupTotal("other");
   const one = Object.entries(deck()).reduce((a,[id,n]) => a + ((byId[id] && byId[id].tier === 1) ? n : 0), 0);
   if (c + o < MIN_DECK) p.push(`The deck needs at least ${MIN_DECK} cards, up to ${MAX_DECK} (has ${c + o}).`);
-  if (c > MAX_CH) p.push(`At most ${MAX_CH} characters (has ${c}).`);
-  if (o > MAX_OT) p.push(`At most ${MAX_OT} other cards (has ${o}).`);
+  if (!BOT && c > MAX_CH) p.push(`At most ${MAX_CH} characters (has ${c}).`);
+  if (!BOT && o > MAX_OT) p.push(`At most ${MAX_OT} other cards (has ${o}).`);
   if (one < 3) p.push(`Needs at least 3 one-blood (1-star) cards (has ${one}).`);
   return p;
 }
