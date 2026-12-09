@@ -5538,6 +5538,7 @@ function openAct(){
     discard: [...(c.type === "enchantment" ? [] : [["hand","Back to hand"]]),[quick ? "activate" : "play", quick ? "Activate" : "Play"]]
   }[act.zone] || [];
   if (act.ro) opts.length = 0;
+  if (act.scene) opts.push(["scene", act.scene.label]);
   // The card sheet: card + innates on the left, name / stats / attachments / conditions on the right.
   const sh = document.createElement("div");
   sh.innerHTML = wf(() => statsHTML(c, entry ? effOf(entry) : null, act.zone === "att" ? 0 : packSur(id, act.zone), true));
@@ -5565,7 +5566,12 @@ function openAct(){
   const isCh = c.type === "character";
   const ins = items.filter(x => x.k === "in"), cds = items.filter(x => x.k !== "in");
   const idx = x => items.indexOf(x);
-  const orb = x => { const k = Object.keys(ENCOL).find(e => x.name === e || x.name.startsWith(e)); return `<button class="dxorb" data-dx="${idx(x)}"><i style="--ac:${k ? ENCOL[k] : "#e0b46a"}">${k ? `<img src="${ENSYM(k)}" alt="">` : esc((x.name.match(/[A-Za-z]/) || ["?"])[0].toUpperCase())}</i><span>${esc(x.name)}</span></button>`; };
+  const insG = []; ins.forEach(x => { const g = insG.find(y => y.name === x.name); if (g) g.n++; else insG.push({ ...x, n: 1, _i: items.indexOf(x) }); });
+  try {   // stacked copies: ask the card (and its live state) how many of each it really carries
+    const eo = entry ? wf(() => effOf(entry)) : c, list = asArr(eo.innate_enchantment), cnt = eo.en_n || {};
+    insG.forEach(g => { g.n = Math.max(g.n, cnt[g.name] || 0, list.filter(z => z === g.name).length); });
+  } catch (_) {}
+  const orb = x => { const k = Object.keys(ENCOL).find(e => x.name === e || x.name.startsWith(e)); return `<button class="dxorb" data-dx="${x._i}"><i style="--ac:${k ? ENCOL[k] : "#e0b46a"}">${k ? `<img src="${ENSYM(k)}" alt="">` : esc((x.name.match(/[A-Za-z]/) || ["?"])[0].toUpperCase())}</i><span>${esc(x.name)}${x.n > 1 ? ` <b>\u00d7${x.n}</b>` : ""}</span></button>`; };
   const chip = x => `<button class="dxchip ${x.k}" data-dx="${idx(x)}">${x.k === "inf" ? "☣" : "✦"} ${esc(x.name)}</button>`;
   const plq = (lab, key) => { const t = tiles[key]; return `<div class="dxplq ${t ? t.cls : ""}"><em>${lab}</em><b>${t ? esc(t.v) : "0"}</b></div>`; };
   const numKeys = ["Attack", "Health", "Red Points", "Green Points", "Blood Cost", "Token Cost"];
@@ -5585,7 +5591,7 @@ function openAct(){
   $("#am .box").className = "box dx" + (c.tier === 3 ? " t3" : "");
   $("#am .box").innerHTML = `<div class="dxs">
     <div class="dxl dxg" style="--k:-44"></div>
-    ${ins.length ? `<div class="dxl dxrail" style="--k:0;--d:.05s"><div class="dxorbs">${ins.map(orb).join("")}</div></div>` : ""}
+    ${ins.length ? `<div class="dxl dxrail" style="--k:0;--d:.05s"><div class="dxorbs">${insG.map(orb).join("")}</div></div>` : ""}
     <div class="dxl dxcard" style="--k:46;--d:0s"><img class="dxi" src="${esc(imgBig(c))}" alt="${esc(c.name)}"><u></u></div>
     <div class="dxl dxn" style="--k:30;--d:.08s"><div class="dxnb"><div class="dxnm ${nmCls}">${esc(c.name)}</div><div class="dxty">${esc(head.replace(/\s*·\s*★+/, ""))}${act.zone === "opp" && act.oo ? " · " + esc(act.oo.name) : ""}</div></div><div class="dxst">${stars}</div></div>
     <div class="dxl dxpw" style="--k:0;--d:.12s"><div class="dxp">
@@ -5594,7 +5600,7 @@ function openAct(){
       <div class="dxr" id="dxr"></div>${note2}
     </div></div>
   </div>
-  <div class="dxb"><div class="row">${opts.map(([k,l]) => `<button data-do="${k}" class="${k === "play" || k === "activate" ? "go" : ""}">${l}</button>`).join("")}${act.zone === "att" ? `<button data-do="back">Back</button>` : ""}<button data-do="close">${act.ro ? "Close" : "Cancel"}</button></div></div>`;
+  <div class="dxb"><div class="row">${opts.map(([k,l]) => `<button data-do="${k}" class="${k === "play" || k === "activate" || k === "scene" ? "go" : ""}">${l}</button>`).join("")}${act.zone === "att" ? `<button data-do="back">Back</button>` : ""}<button data-do="close">${act.ro ? "Close" : "Cancel"}</button></div></div>`;
   dxPick(items.length ? 0 : -1);
   $("#am").classList.add("on");
   dxStart();
@@ -5633,6 +5639,7 @@ function closeAct(){ act = null; $("#am").classList.remove("on"); }
 // Run a button from the action menu (play, attach, discard, sacrifice, etc.).
 function doAct(k){
   if (k === "close") return closeAct();
+  if (k === "scene") return window.scnGo && window.scnGo();
   if (k === "back"){ act = { zone: "inplay", i: act.p, ro: act.ro }; return openAct(); }
   const z = act.zone;
   const fail = (title, detail) => { play.shake = { zone: z, i: act.i }; toast(title, detail); closeAct(); renderPlay(); };
@@ -10462,7 +10469,7 @@ try { if (document.fonts) document.fonts.ready.then(() => { try { fitReset(); fi
 #rgzoom{position:fixed;width:300px;max-height:90vh;overflow:hidden;display:none;z-index:50;pointer-events:none;padding:10px 12px 12px;background:rgba(14,8,4,.98);border:2px solid #7b5a37;box-shadow:0 8px 24px #000;font-family:"Prescription Display",Georgia,serif;color:#e8d2a8}
 #rgzoom h4{margin:0 0 4px;font:400 24px "Prescription Display";color:#f4deb0}
 #rgzoom .sg b{font-size:17px}
-body.rgx>*:not(#rg):not(#ask):not(#lvpop){display:none!important}
+body.rgx>*:not(#rg):not(#ask):not(#lvpop):not(#am){display:none!important}
 /* swap */
 .rg-offer{position:absolute;left:0;right:0;top:140px;display:flex;justify-content:center;gap:22px}
 .rg-offer .rgc{width:var(--w,200px)}
@@ -11040,6 +11047,12 @@ body.hdrag #myhand{opacity:.45;pointer-events:none}
 .dxorb i img{position:relative;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 4px var(--ac,#e0b46a)) drop-shadow(0 2px 3px rgba(0,0,0,.7))}
 .dxorb:hover i,.dxorb.sel i{box-shadow:none;transform:scale(1.16)}
 .dxorb:hover i::before,.dxorb.sel i::before{opacity:.95}
+
+.dxorbs{border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+.dxorbs::before,.dxorbs::after{display:none!important}
+.dxorb span b{color:#ffd88a;font-weight:800;margin-left:2px}
+
+body.rgx #am{z-index:10500}
 </style>
 <script id="rgscript">
 /* ===== The Tavern: roguelike mode for Play Solo (inert inside the AI frame) ===== */
@@ -11143,12 +11156,26 @@ function tile(id, o){
 const bg = () => `<div class="rg-bg"></div><div class="rg-glow"></div>`;
 
 /* ---------- overlay plumbing ---------- */
+let scnBypass = false;
 function mk(){
   if (root) return;
   root = document.createElement("div"); root.id = "rg"; root.innerHTML = `<div class="rst" id="rst"></div><div id="rgzoom"></div>`;
   document.body.appendChild(root); stage = $r("#rst"); zoom = $r("#rgzoom");
   try { root.style.setProperty("--wood", getComputedStyle(document.getElementById("play")).getPropertyValue("--wood")); } catch (e){}
   fit(); addEventListener("resize", fit);
+  // Clicking a card in any Tavern scene opens the card sheet first; its button then does what the click would have done.
+  root.addEventListener("click", e => {
+    if (scnBypass) return;
+    const el = e.target.closest(".tc[data-id],.rgc[data-id],.sccd[data-id]");
+    if (!el || el.closest(".dvc") || !byId[el.dataset.id]) return;
+    const sc = RG.sc, isSc = el.classList.contains("sccd");
+    if (isSc && !(sc && sc.phase === 2 && sc.els[sc.cur] === el)) return;   // the carousel only recentres until the card is in the middle
+    const a = el.dataset.a || "", os = RG.os, i = +el.dataset.i;
+    const lab = isSc ? (sc.sel.includes(sc.cur) ? "Deselect" : "Select") : a === "osc" ? (os && os.pins.includes(i) ? "Unpin" : "Pin") : ({ off: "Select", dk: "Trade away", vopick: "Choose" })[a] || (a ? "Choose" : "");
+    e.stopPropagation(); e.preventDefault(); zoom.style.display = "none";
+    act = { zone: "lib", id: el.dataset.id, ro: true, scene: lab ? { el, label: lab } : null }; openAct();
+  }, true);
+  window.scnGo = () => { const s = act && act.scene; closeAct(); if (!s || !s.el.isConnected) return; scnBypass = true; try { s.el.click(); } finally { scnBypass = false; } };
   root.addEventListener("click", e => {
     const el = e.target.closest("[data-a]"); if (!el || el.disabled) return;
     const f = ACT[el.dataset.a]; if (f) f(el, e);
