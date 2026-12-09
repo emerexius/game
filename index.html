@@ -5581,17 +5581,17 @@ function openAct(){
   const note2 = entry && entry.att.length ? `<div class="dxfoot">If this card leaves play, its attached cards go to the Banished pile.</div>` : "";
   $("#am .box").className = "box dx" + (c.tier === 3 ? " t3" : "");
   $("#am .box").innerHTML = `<div class="dxs">
-    <div class="dxl dxg" style="--k:-30"></div>
-    ${ins.length ? `<div class="dxl dxrail" style="--k:20;--d:.05s"><div class="dxorbs">${ins.map(orb).join("")}</div><div class="dxlab">${isCh ? "Innates" : "Abilities"}</div></div>` : ""}
-    <div class="dxl dxcard" style="--k:36;--d:0s"><img class="dxi" src="${esc(imgBig(c))}" alt="${esc(c.name)}"><u></u></div>
-    <div class="dxl dxn" style="--k:24;--d:.08s"><div class="dxnb"><div class="dxnm ${nmCls}">${esc(c.name)}</div><div class="dxty">${esc(head.replace(/\s*·\s*★+/, ""))}</div></div><div class="dxst">${stars}</div></div>
-    <div class="dxl dxpw" style="--k:12;--d:.12s"><div class="dxp">
+    <div class="dxl dxg" style="--k:-44"></div>
+    ${ins.length ? `<div class="dxl dxrail" style="--k:0;--d:.05s"><div class="dxorbs">${ins.map(orb).join("")}</div><div class="dxlab">${isCh ? "Innates" : "Abilities"}</div></div>` : ""}
+    <div class="dxl dxcard" style="--k:46;--d:0s"><img class="dxi" src="${esc(imgBig(c))}" alt="${esc(c.name)}"><u></u></div>
+    <div class="dxl dxn" style="--k:30;--d:.08s"><div class="dxnb"><div class="dxnm ${nmCls}">${esc(c.name)}</div><div class="dxty">${esc(head.replace(/\s*·\s*★+/, ""))}</div></div><div class="dxst">${stars}</div></div>
+    <div class="dxl dxpw" style="--k:0;--d:.12s"><div class="dxp">
       ${top ? `<div class="dxad">${top}</div>` : ""}${minis ? `<div class="dxminis">${minis}</div>` : ""}
       ${slots}${condH}
       <div class="dxr" id="dxr"></div>${note2}
     </div></div>
-    <div class="dxl dxb" style="--k:4;--d:.18s"><div class="row">${opts.map(([k,l]) => `<button data-do="${k}" class="${k === "play" || k === "activate" ? "go" : ""}">${l}</button>`).join("")}${act.zone === "att" ? `<button data-do="back">Back</button>` : ""}<button data-do="close">${act.ro ? "Close" : "Cancel"}</button></div></div>
-  </div>`;
+  </div>
+  <div class="dxb"><div class="row">${opts.map(([k,l]) => `<button data-do="${k}" class="${k === "play" || k === "activate" ? "go" : ""}">${l}</button>`).join("")}${act.zone === "att" ? `<button data-do="back">Back</button>` : ""}<button data-do="close">${act.ro ? "Close" : "Cancel"}</button></div></div>`;
   dxPick(items.length ? 0 : -1);
   $("#am").classList.add("on");
   dxStart();
@@ -6697,10 +6697,33 @@ function slideTabs(prev, tab, dir){
   a.classList.add(dir > 0 ? "sl-out-l" : "sl-out-r"); b.classList.add(dir > 0 ? "sl-in-r" : "sl-in-l");
   SLIDE = { a, b, pa: prev, t: setTimeout(slideEnd, 960) };
 }
+// What's new splash. Bump UPDATE_ID (and edit UPDATE_NOTES) with each update you push.
+const UPDATE_ID = "2026-12-09";
+const UPDATE_NOTES = [
+  "<b>New card sheet.</b> Click any card in play for a full, stylized view with tilt.",
+  "<b>Drag and drop.</b> Pull characters, prescriptions, enchantments, envisions and inflictions straight from your hand.",
+  "<b>Bigger Respites.</b> 12 cards on offer, up to 5 trades, and rare innates that grow with every boss.",
+  "<b>Sorcerer and Gamble reworked.</b> The first 3 enchants are free; Gamble trades up to 5 cards of one type.",
+  "Softer paper colors on the main menu."
+];
+function maybeSplash(){
+  try {
+    if (BOT || $("#wn")) return;
+    const seen = store.get("cg-seen-update");
+    if (seen === UPDATE_ID) return;
+    if (seen == null && localStorage.length <= 1){ store.set("cg-seen-update", UPDATE_ID); return; }   // brand-new install: nothing changed for them
+    const d = document.createElement("div"); d.id = "wn";
+    d.innerHTML = '<div class="wnb"><div class="wnk">Freshly printed</div><h3>What\u2019s new</h3><ul>' + UPDATE_NOTES.map(n => "<li>" + n + "</li>").join("") + '</ul><button type="button">Got it</button></div>';
+    const close = () => { store.set("cg-seen-update", UPDATE_ID); d.remove(); };
+    d.querySelector("button").onclick = close;
+    d.addEventListener("click", e => { if (e.target === d) close(); });
+    document.body.appendChild(d); requestAnimationFrame(() => d.classList.add("on"));
+  } catch(e){}
+}
 function show(tab){
   slideEnd(); const prevTab = CURTAB; CURTAB = tab;
   if (net.stage === "search" && tab !== "play"){ mmStop(true); net.stage = "choose"; }
-  if (tab === "menu"){ menuSub(null); menuEnter(); }
+  if (tab === "menu"){ menuSub(null); menuEnter(); maybeSplash(); }
   $("#menu").classList.toggle("hide", tab!=="menu"); $("#menu").style.display = tab==="menu" ? "" : "none";
   const scn = tab==="profile" || tab==="friends" || tab==="board" || tab==="rules";
   $("#mm").classList.toggle("hide", tab==="menu" || scn);
@@ -8160,6 +8183,19 @@ function hdEnd(){
   document.querySelectorAll(".hdCan,.hdHot,.hdOn").forEach(el => el.classList.remove("hdCan", "hdHot", "hdOn"));
 }
 function hdTarget(d, x, y){
+  if (d.kind === "env"){   // anywhere on the table, above the hand
+    const f = document.querySelector("#zones .acenter .tplane") || document.querySelector("#zones .arena"); if (!f) return null;
+    const r = f.getBoundingClientRect(), hb = document.getElementById("myhand"), top = hb ? hb.getBoundingClientRect().top : 1e9;
+    return x > r.left && x < r.right && y > r.top && y < Math.min(r.bottom, top - 10) ? { field: f } : null;
+  }
+  if (d.kind === "inf"){
+    let best = null, bd = 1e9;
+    document.querySelectorAll("#zones .slot[data-char], #zones .oppslot[data-char]").forEach(sl => {
+      const r = sl.getBoundingClientRect(); if (x < r.left - 12 || x > r.right + 12 || y < r.top - 12 || y > r.bottom + 12) return;
+      const dd = Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2); if (dd < bd){ bd = dd; best = sl; }
+    });
+    return best ? { slot: best, opp: best.classList.contains("oppslot"), si: +best.dataset.si, pid: best.dataset.pid, oi: +best.dataset.oi } : null;
+  }
   if (d.kind === "char"){
     const f = document.querySelector("#zones .fieldrow"); if (!f) return null;
     const r = f.getBoundingClientRect(), pad = 70;
@@ -8176,7 +8212,7 @@ document.addEventListener("pointerdown", e => {
   if (e.button > 0 || !play || SIM || CL.mode) return;
   const el = e.target.closest("#myhand .c[data-zone=hand]"); if (!el) return;
   const i = +el.dataset.i, id = play.hand[i]; if (!id) return;
-  const kind = gOf(id) === "character" ? "char" : isAttach(id) ? "att" : ""; if (!kind) return;
+  const ty = byId[id] && byId[id].type, kind = gOf(id) === "character" ? "char" : isAttach(id) ? "att" : ty === "envision" ? "env" : ty === "infliction" ? (inflKey(id) === "eviscerate" ? "env" : "inf") : ""; if (!kind) return;
   let ok = false; try { ok = handPlayable(id, i) || false; } catch (_) {}
   if (!ok) return;
   HD.d = { el, i, id, kind, x0: e.clientX, y0: e.clientY, on: false, ghost: null };
@@ -8188,13 +8224,18 @@ document.addEventListener("pointermove", e => {
     d.on = true; document.body.classList.add("hdrag");
     const g = document.createElement("div"); g.className = "hdg"; g.innerHTML = `<img src="${esc(img(byId[d.id]))}" alt="">`; document.body.appendChild(g); d.ghost = g;
     if (d.kind === "char") { const f = document.querySelector("#zones .fieldrow .table"); if (f) f.classList.add("hdOn"); }
+    else if (d.kind === "env") { const f = document.querySelector("#zones .acenter .tplane"); if (f) f.classList.add("hdOn"); }
+    else if (d.kind === "inf"){
+      const sv = play.tgt; play.tgt = { id: d.id };
+      try { document.querySelectorAll("#zones .slot[data-char], #zones .oppslot[data-char]").forEach(sl => { const opp = sl.classList.contains("oppslot"); let en = null; if (opp){ const o = net.players[sl.dataset.pid]; en = o && o.st && o.st.inplay[+sl.dataset.oi]; } else en = play.inplay[+sl.dataset.si]; let ok = false; try { ok = !!en && tgtOk(en, !opp); } catch (_) {} if (ok) sl.classList.add("hdCan"); }); } finally { play.tgt = sv; }
+    }
     else document.querySelectorAll("#zones .fieldrow .slot[data-si]").forEach(sl => { const en = play.inplay[+sl.dataset.si]; if (en && gOf(en.id) === "character" && !en.dying && en.att.length < MAX_ATT) sl.classList.add("hdCan"); });
   }
   d.ghost.style.left = e.clientX + "px"; d.ghost.style.top = e.clientY + "px";
   const t = hdTarget(d, e.clientX, e.clientY);
   document.querySelectorAll(".hdHot").forEach(el => el.classList.remove("hdHot"));
   if (t && t.slot && t.slot.classList.contains("hdCan")) t.slot.classList.add("hdHot");
-  if (t && t.field) { const f = document.querySelector("#zones .fieldrow .table"); if (f) f.classList.add("hdHot"); }
+  if (t && t.field) { const f = d.kind === "env" ? t.field : document.querySelector("#zones .fieldrow .table"); if (f) f.classList.add("hdHot"); }
 }, true);
 document.addEventListener("pointerup", e => {
   const d = HD.d; if (!d) return;
@@ -8206,6 +8247,12 @@ document.addEventListener("pointerup", e => {
   if (!t || !still) return;
   act = { zone: "hand", i: d.i, g: null };
   if (d.kind === "char") return doAct("play");
+  if (d.kind === "env") return doAct("activate");
+  if (d.kind === "inf"){
+    doAct("activate");
+    if (play.tgt) finishTgt(t.opp ? { pid: t.pid, oi: t.oi } : { own: true, si: t.si });
+    return;
+  }
   doAct("play");
   if (play.pick && t.si != null) finishPick(t.si);
 }, true);
@@ -10885,8 +10932,8 @@ body.rgx>*:not(#rg):not(#ask):not(#lvpop){display:none!important}
 
 /* ---- the card sheet (click a card in play) ---- */
 #am.on{background:radial-gradient(ellipse at 50% 48%,rgba(46,26,12,.62),rgba(4,2,1,.93) 75%)}
-#am .box.dx{background:none;clip-path:none;box-shadow:none;overflow:visible;padding:0;max-width:none;width:1020px;max-height:none;text-align:left;perspective:1900px}
-.dxs{--tx:0;--ty:0;position:relative;height:720px;transform-style:preserve-3d;transform:rotateY(calc(var(--tx)*5deg)) rotateX(calc(var(--ty)*-3.5deg));will-change:transform}
+#am .box.dx{position:relative;height:720px;background:none;clip-path:none;box-shadow:none;overflow:visible;padding:0;max-width:none;width:1020px;max-height:none;text-align:left;perspective:1900px}
+.dxs{--tx:0;--ty:0;position:relative;height:720px;transform-style:preserve-3d;}
 .dxl{position:absolute;translate:calc(var(--tx)*var(--k,0)*1px) calc(var(--ty)*var(--k,0)*.65px);animation:dxin .5s cubic-bezier(.2,.8,.25,1) var(--d,0s) both}
 @keyframes dxin{from{opacity:0;transform:translateY(22px) scale(.96)}to{opacity:1;transform:none}}
 .dxg{inset:-90px -80px;background:radial-gradient(closest-side at 38% 45%,rgba(240,162,74,.2),transparent),radial-gradient(closest-side at 78% 58%,rgba(120,60,20,.22),transparent);pointer-events:none;animation:none}
@@ -10946,7 +10993,7 @@ body.rgx>*:not(#rg):not(#ask):not(#lvpop){display:none!important}
 .dxby{color:#bfa77c}.dxhint{font-style:italic;opacity:.6;font-size:13px}.dxr .mini{margin-top:6px}
 .dxfoot{font:italic 11px var(--display);text-align:center;color:rgba(241,224,180,.55)}
 /* action buttons */
-.dxb{left:0;right:0;top:654px;display:flex;justify-content:center}
+.dxb{position:absolute;left:0;right:0;top:654px;display:flex;justify-content:center;z-index:5}
 #am .dxb .row{position:static;margin:0;padding:0;background:none;gap:16px}
 #am .dxb .row button{font:700 20px var(--display);letter-spacing:2px;padding:10px 34px;color:#f0d9a8;background:linear-gradient(160deg,#3a2412,#1f1108);border:2px solid #c79a55;border-radius:3px;box-shadow:0 5px 12px rgba(0,0,0,.7);cursor:pointer;transition:transform .15s,box-shadow .15s,background .15s}
 #am .dxb .row button:hover{transform:translateY(-3px);box-shadow:0 9px 16px rgba(0,0,0,.75),0 0 14px rgba(255,190,90,.4)}
@@ -10959,8 +11006,28 @@ body.hdrag{cursor:grabbing;user-select:none}
 body.hdrag #myhand{opacity:.45;pointer-events:none}
 .hdOn{outline:3px dashed rgba(255,200,110,.6);outline-offset:6px;border-radius:8px}
 .hdOn.hdHot{outline-style:solid;outline-color:#ffd88a;box-shadow:0 0 40px rgba(255,190,90,.5)}
-.slot.hdCan{filter:drop-shadow(0 0 10px rgba(255,200,110,.55))}
-.slot.hdHot{filter:drop-shadow(0 0 22px rgba(255,220,130,.95)) brightness(1.12)}
+.slot.hdCan,.oppslot.hdCan{filter:drop-shadow(0 0 10px rgba(255,200,110,.55))}
+.slot.hdHot,.oppslot.hdHot{filter:drop-shadow(0 0 22px rgba(255,220,130,.95)) brightness(1.12)}
+.dxcard,.dxn,.dxg{pointer-events:none}
+.dxrail{z-index:4}.dxpw{z-index:3}
+#am .box.dx img.dxi{transform:perspective(1000px) rotateY(calc(var(--tx)*9deg)) rotateX(calc(var(--ty)*-6deg))}
+.dxchip{padding:6px 16px}.dxorb{padding:5px 0}
+#am .dxb .row button{min-width:150px}
+
+/* What's new splash: shown once per update */
+#wn{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;background:rgba(8,5,4,.72);backdrop-filter:blur(3px)}
+#wn.on{display:flex;animation:wnIn .35s ease both}
+@keyframes wnIn{from{opacity:0}to{opacity:1}}
+#wn .wnb{position:relative;width:min(460px,90vw);padding:30px 34px 24px;color:#2a1b0e;font-family:var(--serif);background:radial-gradient(120% 90% at 30% 20%,#e6d6b2,#cdb88e 70%,#b9a073);border:2px solid #3b2714;border-radius:3px;box-shadow:0 18px 50px rgba(0,0,0,.65),inset 0 0 40px rgba(90,55,20,.35);transform:rotate(-.8deg);animation:wnPop .45s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes wnPop{from{transform:rotate(-4deg) translateY(30px) scale(.92);opacity:0}to{transform:rotate(-.8deg)}}
+#wn .wnk{font-size:12px;letter-spacing:.28em;text-transform:uppercase;opacity:.65}
+#wn h3{margin:4px 0 12px;font-size:30px;font-weight:400;letter-spacing:.02em}
+#wn ul{margin:0 0 18px;padding:0;list-style:none;display:grid;gap:8px;font-size:16px;line-height:1.3}
+#wn li{padding-left:20px;position:relative}
+#wn li::before{content:"\2726";position:absolute;left:0;top:0;color:#8a2b1c}
+#wn li b{font-weight:700}
+#wn button{display:block;margin:0 auto;padding:8px 30px;font:inherit;font-size:17px;color:#f3e5c4;background:#4a2d17;border:2px solid #2a1a0c;border-radius:3px;cursor:pointer;box-shadow:0 3px 0 #1e1209}
+#wn button:hover{background:#5d3a1e}#wn button:active{transform:translateY(2px);box-shadow:0 1px 0 #1e1209}
 </style>
 <script id="rgscript">
 /* ===== The Tavern: roguelike mode for Play Solo (inert inside the AI frame) ===== */
@@ -11035,8 +11102,8 @@ const TYPES = { character: "Character", prescription: "Prescription", enchantmen
 const ICON = { patron: "Patron", respite: "Respite", sorcerer: "Card", gamble: "Sacrifice_", observer: "Observer", boss: "Boss" };
 const NAME = { patron: "Patron", respite: "Respite", sorcerer: "Sorcerer", gamble: "Gamble", observer: "The Observer", boss: "Boss" };
 const SZ = { patron: [118, 118], respite: [108, 108], sorcerer: [114, 114], gamble: [72, 122], observer: [156, 112], boss: [210, 210] };
-const DESC = { patron: "A combat encounter. Win and choose from the cards in their deck.", respite: "Trade up to five of your cards for ones from the shelf.", sorcerer: "Pick an enchantment card and enchant your characters with it. Each use has a 20% chance to destroy it.", gamble: "Offer up a card for a chance at the type of card you want.", observer: "Duplicate a card at a cost, or sacrifice three for one you have never held.", boss: "A powerful opponent with an incredible deck." };
-const FLAV = { respite: "A quiet table in the corner. The keeper has a shelf of odds and ends. Trade up to five of your cards for what is on it.", sorcerer: "A hooded figure will work an enchantment onto your characters, but the magic is not kind.", gamble: "A dagger slides across the table. Offer a card, name what you want, and let the table decide.", observer: "Something old watches from the end of the bar. It can make a second of any card you hold, but it always takes its share." };
+const DESC = { patron: "A combat encounter. Win and choose from the cards in their deck.", respite: "Trade up to five of your cards for ones from the shelf.", sorcerer: "Pick an enchantment card and enchant your characters with it. The first three uses are safe; after that the chance to destroy it climbs fast.", gamble: "Offer up to five cards for a chance at the same number back, all of one type.", observer: "Duplicate a card at a cost, or sacrifice three for one you have never held.", boss: "A powerful opponent with an incredible deck." };
+const FLAV = { respite: "A quiet table in the corner. The keeper has a shelf of odds and ends. Trade up to five of your cards for what is on it.", sorcerer: "A hooded figure will work an enchantment onto your characters, but the magic is not kind.", gamble: "A dagger slides across the table. Offer up to five cards, name the one kind you want back, and let the table decide.", observer: "Something old watches from the end of the bar. It can make a second of any card you hold, but it always takes its share." };
 const BTN = { patron: "Face them", boss: "Take your seat", respite: "Sit down", sorcerer: "Approach", gamble: "Make a wager", observer: "Meet its gaze" };
 
 /* ---------- helpers ---------- */
@@ -11724,7 +11791,7 @@ function txFlare(cv, pts, o){
 // One scene serves all three. kind: "gamble" (give a card for a chance at a type), "dup" (copy a card), "swap" (give three cards for a new one).
 function osOpen(kind){
   const dup = kind === "dup", gam = kind === "gamble";
-  const ov = !gam, os = RG.os = { kind, ov, row: obInst(), pins: [], need: kind === "swap" ? 3 : 1, busy: false, done: false, msg: "" };
+  const ov = !gam, os = RG.os = { kind, ov, row: obInst(), pins: [], need: kind === "swap" ? 3 : kind === "gamble" ? 5 : 1, busy: false, done: false, msg: "" };
   const L = os.lay = txLay(os.row.length, { y0: 530, page: true });
   const paper = dup ? txDup() : `${txScratches(290, 390, 16, 11)}<g transform="translate(46,6) rotate(7 100 190) scale(.93)">${txDagger()}</g><g filter="url(#txr2)" fill="#7d0f0a" opacity=".8"><circle cx="150" cy="372" r="4"/><circle cx="170" cy="355" r="2.6"/><circle cx="128" cy="380" r="3"/></g>`;
   const label = gam ? "OFFER IT" : dup ? "DUPLICATE" : "SACRIFICE";
@@ -11749,9 +11816,9 @@ function osInfo(){
   const os = RG.os, e = $r("#osinfo"); if (!e || !os) return;
   const id = os.pins.length ? os.row[os.pins[0]] : null; let h = "";
   if (os.kind === "gamble"){
-    const gm = RG.gm, r = id ? rar(id) : 0;
-    h = id ? `Offering <b>${esc(byId[id].name)}</b> <span style="color:#ffd58a">${"&#9733;".repeat(r)}</span><br>The table accepts it <b>${Math.round(ODDS[r] * 100)}%</b> of the time.<br>${gm.type ? `If it does, you receive a random <b>${TYPES[gm.type]}</b>.` : "Now choose the kind of card you want."}<br><span class="dim">If it refuses, the card is purged and you get nothing.</span>`
-      : "Pin a card from your deck to the paper. The rarer the card, the likelier the table is to accept it. Then choose what you want in return.";
+    const gm = RG.gm, ids = os.pins.map(i => os.row[i]);
+    h = ids.length ? `Offering <b>${ids.length}</b> card${ids.length > 1 ? "s" : ""}: ${ids.map(x => `${esc(byId[x].name)} <span style="color:#ffd58a">${"&#9733;".repeat(rar(x))}</span> ${Math.round(ODDS[rar(x)] * 100)}%`).join(", ")}<br>Each is judged on its own. ${gm.type ? `For every one accepted, you receive a random <b>${TYPES[gm.type]}</b>.` : "Now choose the one kind of card you want back."}<br><span class="dim">A refused card is purged and gives nothing.</span>`
+      : "Pin up to five cards from your deck to the paper. The rarer the card, the likelier the table is to accept it. Then choose the one kind of card you want back.";
   } else if (os.kind === "dup"){
     h = id ? `<b>${esc(byId[id].name)}</b> will be copied.<br><span class="dim">Two other cards are taken from you at random, never this one.</span>` : "Pin the card to duplicate. Two others will be taken from you, but never that one.";
   } else h = `Pin three cards to sacrifice. <b>${os.pins.length} / 3</b><br><span class="dim">You receive one card you do not yet hold.</span>`;
@@ -11761,7 +11828,7 @@ function osInfo(){
 }
 function osBtn(){
   const os = RG.os, b = $r("#osgo"); if (!b || !os || os.done) return;
-  b.classList.toggle("off", !(os.pins.length === os.need && (os.kind !== "gamble" || RG.gm.type)));
+  b.classList.toggle("off", os.kind === "gamble" ? !(os.pins.length >= 1 && RG.gm.type) : os.pins.length !== os.need);
 }
 // Put every card where it belongs: pinned ones on the paper, the rest in the deck.
 function osPlace(){
@@ -11776,8 +11843,8 @@ function osPlace(){
     if (pg && l.row != null && k < 0){ const slot = l.row - os.r0, on = slot >= 0 && slot < pg.vis; l = Object.assign({}, l, { y: Math.round(pg.y0 + slot * pg.step) }); e.classList.toggle("pgoff", !on); } else e.classList.remove("pgoff");
     if (l.w) e.style.setProperty("--w", l.w);
     if (k >= 0){
-      const w = l.w || 150, fan = m > 1;
-      txSet(e, os.ov ? (fan ? { x: 960 + (k - 1) * 100, y: 385 + (k % 2) * 6, r: (k - 1) * 7, s: 150 / w } : { x: 960, y: 385, r: 0, s: 200 / w }) : fan ? { x: 960 + (k - 1) * 74, y: 246 + (k % 2) * 8, r: (k - 1) * 8, s: 150 / w } : { x: 960, y: 244, r: 3, s: 240 / w });
+      const w = l.w || 150, cnt = os.kind === "gamble" ? Math.max(1, os.pins.length) : m, fan = cnt > 1, ce = (cnt - 1) / 2;
+      txSet(e, os.ov ? (fan ? { x: 960 + (k - ce) * 100, y: 385 + (k % 2) * 6, r: (k - ce) * 7, s: 150 / w } : { x: 960, y: 385, r: 0, s: 200 / w }) : fan ? { x: 960 + (k - ce) * (cnt > 3 ? 62 : 74), y: 246 + (k % 2) * 8, r: (k - ce) * (cnt > 3 ? 6 : 8), s: (cnt > 3 ? 130 : 150) / w } : { x: 960, y: 244, r: 3, s: 240 / w });
       e.classList.add("pn"); e.style.zIndex = 30 + k;
       if (!hadPin && !os.ov){ const p = document.createElement("i"); p.className = "tpin"; p.style.transform = "translateY(-40px) scale(1.6)"; p.style.opacity = 0; e.appendChild(p); setTimeout(() => { p.style.transition = "transform .22s cubic-bezier(.5,0,1,.6),opacity .1s"; p.style.transform = ""; p.style.opacity = 1; }, 520); }
     } else {
@@ -11800,14 +11867,14 @@ function osClick(i){
   const id = os.row[i];
   if (os.pins.includes(i)) os.pins = os.pins.filter(x => x !== i);
   else {
-    if (os.kind === "gamble" && isChar(id) && nCards("character") <= 1){ os.msg = "You must keep at least 1 character."; return osInfo(); }
+    if (os.kind === "gamble" && isChar(id) && os.pins.filter(x => isChar(os.row[x])).length + 1 >= nCards("character")){ os.msg = "You must keep at least 1 character."; return osInfo(); }
     if (os.need === 1) os.pins = [i]; else if (os.pins.length < os.need) os.pins.push(i); else return;
   }
-  os.msg = ""; if (os.kind === "gamble") RG.gm.card = os.pins.length ? os.row[os.pins[0]] : null;
+  os.msg = ""; if (os.kind === "gamble") RG.gm.cards = os.pins.map(x => os.row[x]);
   osPlace(); osInfo(); osBtn();
 }
 function osGo(){
-  const os = RG.os; if (!os || os.busy || os.done || os.pins.length !== os.need) return;
+  const os = RG.os; if (!os || os.busy || os.done || (os.kind === "gamble" ? os.pins.length < 1 : os.pins.length !== os.need)) return;
   if (os.kind === "gamble"){ if (!RG.gm.type) return; return gambleRun(); }
   obRun();
 }
@@ -11914,23 +11981,29 @@ async function osDup(os, gain, lost){
 }
 /* ---------- gamble ---------- */
 const ODDS = { 1: .35, 2: .6, 3: .85 };
-function gamble(n){ RG.gm = { node: n, card: null, type: null, msg: "" }; osOpen("gamble"); }
+function gamble(n){ RG.gm = { node: n, cards: [], type: null, msg: "" }; osOpen("gamble"); }
+// Every offered card is judged on its own odds; each one accepted brings back one random card of the chosen type.
 function gambleResolve(){
-  const gm = RG.gm, id = gm.card, r = rar(id), ok = Math.random() < ODDS[r], nm = byId[id].name;
-  remCard(id); let got = null;
-  if (ok){
-    const pool = cards.filter(c => c.type === gm.type && !c.token && !c.rogue && c.id !== id && canTake(c.id)), tr = Math.min(3, r + (Math.random() < .3 ? 1 : 0));
-    let pr = pool.filter(c => rar(c.id) === tr); if (!pr.length) pr = pool;
-    if (pr.length){ got = pr[(Math.random() * pr.length) | 0].id; addCard(got); }
-  }
-  persist(); return { id, nm, got };
+  const gm = RG.gm, items = [];
+  (gm.cards || []).slice().forEach(id => {
+    const r = rar(id), ok = Math.random() < ODDS[r], nm = byId[id].name;
+    remCard(id); let got = null;
+    if (ok){
+      const pool = cards.filter(c => c.type === gm.type && !c.token && !c.rogue && c.id !== id && canTake(c.id)), tr = Math.min(3, r + (Math.random() < .3 ? 1 : 0));
+      let pr = pool.filter(c => rar(c.id) === tr); if (!pr.length) pr = pool;
+      if (pr.length){ got = pr[(Math.random() * pr.length) | 0].id; addCard(got); }
+    }
+    items.push({ id, nm, got });
+  });
+  persist(); return { items };
 }
 async function gambleRun(){
   const os = RG.os, res = gambleResolve(); if (!os){ return res; }
   const sc = RG.os; const cv = await osSlam(os);
   if (!RG.os || RG.os !== sc) return res;
-  if (res.got){ await osGain(res.got, cv); if (RG.os !== sc) return res; }
-  osEnd(res.got ? `<b>The table accepts.</b><br>${esc(res.nm)} is gone. ${esc(byId[res.got].name)} is yours.` : `<b>The table refuses.</b><br>${esc(res.nm)} is purged. Nothing comes back.`);
+  for (const it of res.items){ if (it.got){ await osGain(it.got, cv); if (RG.os !== sc) return res; } }
+  const won = res.items.filter(x => x.got), lost = res.items.filter(x => !x.got);
+  osEnd(won.length ? `<b>The table accepts ${won.length} of ${res.items.length}.</b><br>${won.map(x => esc(byId[x.got].name)).join(", ")} ${won.length > 1 ? "are" : "is"} yours.${lost.length ? `<br><span class="dim">${lost.map(x => esc(x.nm)).join(", ")} ${lost.length > 1 ? "were" : "was"} purged.</span>` : ""}` : `<b>The table refuses.</b><br>${res.items.map(x => esc(x.nm)).join(", ")} ${res.items.length > 1 ? "are" : "is"} purged. Nothing comes back.`);
   return res;
 }
 /* ---------- the observer ---------- */
@@ -12118,7 +12191,9 @@ function respite(n){
 /* ---------- sorcerer ---------- */
 // Enchantments that may be put on a character more than once. The rest can only be carried once.
 const STACKS = new Set(["Adrenaline", "Bloodlust", "Defender", "Gruesome", "Parallel", "Shield", "Terror", "Toxic", "Undead"]);
-const SC_RISK = .2; // chance the enchantment card is lost each time the Sorcerer uses it
+const SC_FREE = 3;   // the first three enchantments of a visit never destroy the card
+const scRisk = n => n < SC_FREE ? 0 : Math.min(1, .1 * Math.pow(2, n - SC_FREE));   // then 10%, 20%, 40%, 80%, 100%
+const scWarnText = () => { const n = (RG.sc && RG.sc.n) || 0; return n < SC_FREE ? `${SC_FREE - n} free enchantment${SC_FREE - n === 1 ? "" : "s"} left, then the card may be destroyed` : `&#9888; ${Math.round(scRisk(n) * 100)}% chance the card is destroyed`; };
 const hasEn = (id, nm) => asArr(byId[id].innate_enchantment).includes(nm);
 // Can this enchantment still go on at least one character in the deck?
 const enchUsable = nm => STACKS.has(nm) || Object.keys(D()).some(id => isChar(id) && !hasEn(id, nm));
@@ -12149,7 +12224,7 @@ function sorcerer(n){
   view(txScene("sc", { pre: `<div class="tx-lamp lampA"></div><div class="tx-lamp lampB"></div><div class="fog f1"></div><div class="fog f2"></div><canvas class="tx-fx" id="scmotes" width="1920" height="1080" style="z-index:1"></canvas>`, html: `
    <div class="tx-h" id="sct" style="top:70px;font-size:80px;transition:opacity 1s">THE SORCERER</div>
    <div class="tx-sub" id="scs" style="top:182px;transition:opacity 1s">${m ? `Choose an enchantment card. It is the only one you can use here.` : `You carry no enchantment card the Sorcerer can work with.`}</div>
-   <div id="scwarn" style="opacity:0">&#9888; 20% chance the card is destroyed each use</div>
+   <div id="scwarn" style="opacity:0">3 free enchantments, then the card may be destroyed</div>
    <div class="tc back tpc" id="scbk" style="--w:320"><div class="gl"></div><div class="sig"><i></i><svg viewBox="0 0 200 200" fill="none" stroke="currentColor"><circle cx="100" cy="100" r="96" stroke-width="1.5"/><circle cx="100" cy="100" r="88" stroke-width=".8" stroke-dasharray="2 5"/><g stroke-width="1.4">${ticks}</g></svg><img id="scsym" alt=""></div></div>
    <div id="scoffs">${pick.map((nm, i) => `<div class="tpc scoff" data-a="ench" data-n="${esc(nm)}" data-i="${i}" style="--x:${xs[i]};--y:610;--s:0;--ac:${ENCOL[nm] || "#bd82ff"};opacity:0"><i></i><img src="${ENSYM(nm)}" alt="${esc(nm)}" draggable="false"></div>` +
      txPaper({ cls: "sccap", data: `data-i="${i}"`, x: cx[i], y: 900, s: capS * .9, r: i % 2 ? 1.6 : -1.8, w: 410, h: 190, seed: 61 + i, k: .6, tl: 150, tr: i % 2 ? 2 : -3 }, `<b>${esc(nm.toUpperCase())}</b><p>${esc(ENCH[nm] || "")}</p>`).replace('style="', 'style="opacity:0;')).join("")}</div>
@@ -12199,7 +12274,7 @@ async function sorcererPick(nm){
   }
   txSet(bk, { y: 188, s: .56 });
   const ed = $r("#scedesc"); ed.innerHTML = `<b>${esc(nm.toUpperCase())}</b>${esc(ENCH[nm] || "")}`; ed.style.setProperty("--ac", col); ed.style.opacity = 1;
-  scBuildCv(); $r("#scal").style.display = $r("#scar").style.display = "flex"; scSlots(); $r("#scwarn").style.opacity = 1; scDone("DONE", 200, 990);
+  scBuildCv(); $r("#scal").style.display = $r("#scar").style.display = "flex"; scSlots(); $r("#scwarn").innerHTML = scWarnText(); $r("#scwarn").style.opacity = 1; scDone("DONE", 200, 990);
   $r("#scstat").style.opacity = 1; $r("#sccnt").style.opacity = 1; sc.phase = 2; sc.busy = false;
   sc.key = e => { if (RG.sc !== sc || !txLive(bk)) return document.removeEventListener("keydown", sc.key); if (sc.phase !== 2) return;
     if (e.key === "ArrowLeft") $r("#scal").click(); if (e.key === "ArrowRight") $r("#scar").click(); if (e.key === " " || e.key === "Enter"){ e.preventDefault(); scToggle(sc.cur); } };
@@ -12247,7 +12322,7 @@ function scSlots(){
 async function sorcererImbue(){
   const sc = RG.sc; if (!sc || sc.phase !== 2 || sc.sel.length !== sc.cnt) return; sc.phase = 3;
   document.removeEventListener("keydown", sc.key);
-  sc.pid = sc.inst[sc.list[sc.sel[0]]]; sc.fail = Math.random() < SC_RISK; // on a failed roll the icon blows up: the enchantment card is lost (the character is still enchanted)
+  sc.pid = sc.inst[sc.list[sc.sel[0]]]; sc.fail = Math.random() < scRisk(sc.n); // on a failed roll the icon blows up: the enchantment card is lost (the character is still enchanted)
   scDone("", 200, 990, 0);
   const SP = sc.n ? 1.5 : 1;
   const col = sc.col, scene = stage.querySelector(".tx"), bk = $r("#scbk"), rite = $r("#scrite"), live = () => RG.sc === sc && txLive(bk), rnd = Math.random;
@@ -12357,7 +12432,7 @@ function scAgain(){
   Object.assign(sc, { inst, list, cnt: Math.min(1, list.length), sel: [], cur: Math.min(1, Math.max(0, list.length - 1)), busy: false });
   bk.style.transition = "none"; bk.style.opacity = 1; bk.style.filter = ""; bk.style.animation = ""; bk.style.zIndex = ""; txSet(bk, { x: 960, y: 188, s: .56 }); requestAnimationFrame(() => requestAnimationFrame(() => { bk.style.transition = ""; }));
   ["#sccv", "#scstat", "#scslots", "#sccnt", "#scal", "#scar", "#scedesc", "#scwarn"].forEach(q => { const e = $r(q); e.style.transition = "opacity .6s"; e.style.opacity = 1; });
-  const left = !!scCard(sc.nm);
+  const left = !!scCard(sc.nm); $r("#scwarn").innerHTML = scWarnText();
   if (!sc.cnt || !left){
     $r("#sccv").innerHTML = ""; ["#scstat", "#scslots", "#sccnt", "#scal", "#scar", "#scwarn"].forEach(q => { $r(q).style.opacity = 0; }); $r("#sccf").classList.remove("on");
     $r("#scedesc").innerHTML = `<b>${esc(sc.nm.toUpperCase())}</b>${left ? "None of your characters can take it any more." : `You have no ${esc(sc.nm)} card left.`}`; sc.phase = 4; scDone("WALK ON", 960, 900); return;
