@@ -11058,6 +11058,36 @@ body.hdrag #myhand{opacity:.45;pointer-events:none}
 .dxorb span b{color:#ffd88a;font-weight:800;margin-left:2px}
 
 body.rgx #am{z-index:10500}
+
+/* Duplicate: two slots, a price, and a clear cue for what can be burned */
+.dupslot{position:absolute;width:216px;height:306px;margin:-153px 0 0 -108px;border:2px dashed rgba(159,255,255,.3);border-radius:14px;box-shadow:inset 0 0 44px rgba(90,220,255,.1);transition:border-color .3s,box-shadow .3s,opacity .3s;pointer-events:none;z-index:1}
+.dupslot span{position:absolute;left:12px;right:12px;top:50%;transform:translateY(-50%);text-align:center;font-size:30px;line-height:1.3;letter-spacing:.2em;color:rgba(190,240,250,.6);transition:color .3s}
+.dupslot.b{border-color:rgba(255,130,100,.3);box-shadow:inset 0 0 44px rgba(255,90,60,.1)}
+.dupslot.b span{color:rgba(255,170,140,.6)}
+.dupslot.act{border-style:solid;border-color:rgba(159,255,255,.95);box-shadow:inset 0 0 50px rgba(90,220,255,.28),0 0 30px rgba(90,220,255,.4);animation:dsp 1.7s ease-in-out infinite}
+.dupslot.act span{color:#dffcff}
+.dupslot.b.act{border-color:#ff8a66;box-shadow:inset 0 0 50px rgba(255,90,60,.3),0 0 30px rgba(255,90,60,.45)}
+.dupslot.b.act span{color:#ffc6b2}
+.dupslot.fill{opacity:.55}
+@keyframes dsp{50%{filter:brightness(1.35)}}
+.dupmid{position:absolute;width:100px;margin:-40px 0 0 -50px;text-align:center;pointer-events:none;z-index:1;transition:opacity .3s}
+.dupmid b{display:block;font-size:56px;line-height:1;color:#e6fbff;text-shadow:0 0 18px rgba(130,230,255,.9)}
+.drops{display:inline-flex;gap:2px;vertical-align:middle;flex-wrap:wrap;justify-content:center}
+.drops svg{width:15px;height:21px;fill:#d11c14;filter:drop-shadow(0 0 5px rgba(255,60,40,.8))}
+.drops.none{font-size:.8em;opacity:.7;font-style:italic}
+.dupmid .drops{margin-top:4px}
+.dsteps{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:22px;letter-spacing:.08em}
+.dsteps span{display:flex;align-items:center;gap:8px;opacity:.45;transition:opacity .3s}
+.dsteps span.on,.dsteps span.ok{opacity:1}
+.dsteps i{font-style:normal;width:34px;height:34px;border-radius:50%;border:2px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:18px}
+.dsteps span.on i{background:rgba(159,255,255,.2);box-shadow:0 0 14px rgba(159,255,255,.7)}
+.dsteps em{opacity:.5;font-style:normal;font-size:26px}
+.burn{color:#ff9a7a}
+.os .tc.elig{box-shadow:0 0 0 2px rgba(255,150,100,.85),0 0 20px rgba(255,100,60,.55);filter:brightness(1.08)}
+.os .tc.elig:hover{box-shadow:0 0 0 3px #ffb08c,0 0 30px rgba(255,110,70,.9)}
+.os .tc.dim{cursor:not-allowed}
+.tx.ovd .tc.pn.src{box-shadow:0 0 0 2px rgba(159,255,255,.95),0 0 42px rgba(90,220,255,.75),0 12px 26px #000}
+.tx.ovd .tc.pn.sac{box-shadow:0 0 0 2px rgba(255,140,110,.95),0 0 42px rgba(255,70,40,.75),0 12px 26px #000}
 </style>
 <script id="rgscript">
 /* ===== The Tavern: roguelike mode for Play Solo (inert inside the AI frame) ===== */
@@ -11838,13 +11868,14 @@ function txFlare(cv, pts, o){
 // One scene serves all three. kind: "gamble" (give a card for a chance at a type), "dup" (copy a card), "swap" (give three cards for a new one).
 function osOpen(kind){
   const dup = kind === "dup", gam = kind === "gamble";
-  const ov = !gam, os = RG.os = { kind, ov, row: obInst(), pins: [], need: kind === "swap" ? 3 : kind === "gamble" ? 5 : 1, busy: false, done: false, msg: "" };
+  const ov = !gam, os = RG.os = { kind, ov, row: obInst(), pins: [], need: kind === "swap" ? 3 : kind === "gamble" ? 5 : kind === "dup" ? 2 : 1, busy: false, done: false, msg: "" };
   const L = os.lay = txLay(os.row.length, { y0: 530, page: true });
   const paper = dup ? txDup() : `${txScratches(290, 390, 16, 11)}<g transform="translate(46,6) rotate(7 100 190) scale(.93)">${txDagger()}</g><g filter="url(#txr2)" fill="#7d0f0a" opacity=".8"><circle cx="150" cy="372" r="4"/><circle cx="170" cy="355" r="2.6"/><circle cx="128" cy="380" r="3"/></g>`;
   const label = gam ? "OFFER IT" : dup ? "DUPLICATE" : "SACRIFICE";
   const tags = gam ? `<div class="tx-t" style="left:1390px;top:46px;width:340px;text-align:center;font-size:28px;letter-spacing:.08em">In return, I want&hellip;</div>` + Object.keys(TYPES).map((t, i) => txPaper({ a: "gtype", cls: "ostag", data: `data-t="${t}"`, x: 1560, y: 140 + i * 74, r: (i % 2 ? 1 : -1) * (.6 + i * .25), w: 300, h: 62, seed: 41 + i, k: .5, tape: false }, `<span class="ck">&#10003;</span><div class="tink" style="left:0;right:0;top:13px;font-size:30px;letter-spacing:.14em">${TYPES[t]}</div>`)).join("") : "";
   view(txScene(ov ? "os ovd" : "os", `
    ${ov ? obvEye(960, 135, .34, "sm") : ""}
+   ${dup ? `<div class="dupslot a act" id="dsa" style="left:770px;top:385px"><span>THE ORIGINAL</span></div><div class="dupslot b" id="dsb" style="left:1070px;top:385px"><span>THE PRICE</span></div><div class="dupmid" id="dsm" style="left:920px;top:385px"></div>` : ""}
    <div class="tx-h" style="left:90px;right:auto;top:44px;font-size:58px;text-align:left">${gam ? "THE WAGER" : ov ? "" : "THE OBSERVER"}</div>
    <div class="tx-t" id="osinfo" style="left:90px;top:${ov ? 90 : 140}px;width:${ov ? 520 : 600}px"></div>
    ${ov ? "" : txPaper({ id: "ospaper", x: 960, y: 238, r: -2.2, w: 290, h: 390, seed: 21, k: .8, tl: 90, tr: -3 }, `<svg class="tsv" viewBox="${dup ? "60 20 380 300" : "0 0 290 390"}" preserveAspectRatio="xMidYMid meet">${paper}</svg>`)}
@@ -11867,7 +11898,7 @@ function osInfo(){
     h = ids.length ? `Offering <b>${ids.length}</b> card${ids.length > 1 ? "s" : ""}: ${ids.map(x => `${esc(byId[x].name)} <span style="color:#ffd58a">${"&#9733;".repeat(rar(x))}</span> ${Math.round(ODDS[rar(x)] * 100)}%`).join(", ")}<br>Each is judged on its own. ${gm.type ? `For every one accepted, you receive a random <b>${TYPES[gm.type]}</b>.` : "Now choose the one kind of card you want back."}<br><span class="dim">A refused card is purged and gives nothing.</span>`
       : "Pin up to five cards from your deck to the paper. The rarer the card, the likelier the table is to accept it. Then choose the one kind of card you want back.";
   } else if (os.kind === "dup"){
-    h = id ? `<b>${esc(byId[id].name)}</b> will be copied.<br><span class="dim">Nothing is taken from you.</span>` : "Pin the card to duplicate. Nothing is taken from you.";
+    h = dupInfo();
   } else h = `Pin three cards to sacrifice. <b>${os.pins.length} / 3</b><br><span class="dim">You receive one card you do not yet hold.</span>`;
   if (os.msg) h += `<div class="bad">${esc(os.msg)}</div>`;
   e.innerHTML = h;
@@ -11884,6 +11915,7 @@ function osPlace(){
   osPager();
   os.els.forEach((e, i) => {
     if (!e || !e.isConnected) return;
+    if (os.kind === "dup" && os.hold === i) return;   // the card being burned stays where it is
     const k = os.pins.indexOf(i), hadPin = !!e.querySelector(".tpin");
     let l = L[i] || {};
     // paged deck: only the rows in the window are shown; pinned cards stay on the paper whatever the page
@@ -11891,13 +11923,14 @@ function osPlace(){
     if (l.w) e.style.setProperty("--w", l.w);
     if (k >= 0){
       const w = l.w || 150, cnt = os.kind === "gamble" ? Math.max(1, os.pins.length) : m, fan = cnt > 1, ce = (cnt - 1) / 2;
-      txSet(e, os.ov ? (fan ? { x: 960 + (k - ce) * 100, y: 385 + (k % 2) * 6, r: (k - ce) * 7, s: 150 / w } : { x: 960, y: 385, r: 0, s: 200 / w }) : fan ? { x: 960 + (k - ce) * (cnt > 3 ? 62 : 74), y: 246 + (k % 2) * 8, r: (k - ce) * (cnt > 3 ? 6 : 8), s: (cnt > 3 ? 130 : 150) / w } : { x: 960, y: 244, r: 3, s: 240 / w });
-      e.classList.add("pn"); e.style.zIndex = 30 + k;
+      txSet(e, os.kind === "dup" ? { x: k ? 1070 : 770, y: 385, r: k ? 4 : -3, s: 200 / w } : os.ov ? (fan ? { x: 960 + (k - ce) * 100, y: 385 + (k % 2) * 6, r: (k - ce) * 7, s: 150 / w } : { x: 960, y: 385, r: 0, s: 200 / w }) : fan ? { x: 960 + (k - ce) * (cnt > 3 ? 62 : 74), y: 246 + (k % 2) * 8, r: (k - ce) * (cnt > 3 ? 6 : 8), s: (cnt > 3 ? 130 : 150) / w } : { x: 960, y: 244, r: 3, s: 240 / w });
+      e.classList.add("pn"); e.classList.toggle("sac", os.kind === "dup" && k === 1); e.classList.toggle("src", os.kind === "dup" && k === 0); e.style.zIndex = 30 + k;
       if (!hadPin && !os.ov){ const p = document.createElement("i"); p.className = "tpin"; p.style.transform = "translateY(-40px) scale(1.6)"; p.style.opacity = 0; e.appendChild(p); setTimeout(() => { p.style.transition = "transform .22s cubic-bezier(.5,0,1,.6),opacity .1s"; p.style.transform = ""; p.style.opacity = 1; }, 520); }
     } else {
       txSet(e, { x: l.x, y: l.y, r: l.r, s: 1 }); e.classList.remove("pn"); e.style.zIndex = "";
-      const p = e.querySelector(".tpin"); if (p) p.remove();
+      const p = e.querySelector(".tpin"); if (p) p.remove(); e.classList.remove("sac", "src");
     }
+    if (os.kind === "dup"){ const s2 = os.pins.length === 1 && k < 0, ok = s2 && dupOk(i); e.classList.toggle("dim", s2 && !ok); e.classList.toggle("elig", ok); }
   });
 }
 // Page through a big deck: one row at a time, with the wheel or the two arrows.
@@ -11909,9 +11942,40 @@ function osPager(){
   b.innerHTML = `<button data-a="ospgu" class="${os.r0 <= 0 ? "off" : ""}" aria-label="Previous row">&#9650;</button><span>${os.r0 + 1}&ndash;${Math.min(pg.total, os.r0 + pg.vis)} of ${pg.total} rows</span><button data-a="ospgd" class="${os.r0 >= mx ? "off" : ""}" aria-label="Next row">&#9660;</button>`;
 }
 function osPage(d){ const os = RG.os; if (!os || os.busy || !os.lay.pg) return; const o = os.r0 || 0; os.r0 = o + d; osPlace(); }
+const dupCost = id => { const c = byId[id]; return c ? (+c.blood_cost || 0) : 0; };
+const dropsHTML = n => n > 0 ? `<span class="drops">${'<svg viewBox="0 0 40 56"><path d="M20 3C20 3 5 24 5 37a15 15 0 0 0 30 0C35 24 20 3 20 3Z"/></svg>'.repeat(Math.min(n, 8))}${n > 8 ? "+" : ""}</span>` : `<span class="drops none">no blood</span>`;
+// Can card j be burned to pay for copying the pinned original? It must cost at least as much blood, and you must keep a character.
+function dupOk(j){
+  const os = RG.os, s = os && os.pins[0]; if (s == null || j === s) return false;
+  const sid = os.row[s], id = os.row[j]; if (dupCost(id) < dupCost(sid)) return false;
+  return nCards("character") + (isChar(sid) ? 1 : 0) - (isChar(id) ? 1 : 0) >= 1;
+}
+function dupInfo(){
+  const os = RG.os, a = os.pins[0] != null ? os.row[os.pins[0]] : null, b = os.pins[1] != null ? os.row[os.pins[1]] : null;
+  const step = n => `<div class="dsteps"><span class="${n === 1 ? "on" : a ? "ok" : ""}"><i>I</i>The original</span><em>&rsaquo;</em><span class="${n === 2 ? "on" : ""}"><i>II</i>The price</span></div>`;
+  const dsa = $r("#dsa"), dsb = $r("#dsb"), dsm = $r("#dsm");
+  if (dsa){ dsa.classList.toggle("act", !a); dsa.classList.toggle("fill", !!a); }
+  if (dsb){ dsb.classList.toggle("act", !!a && !b); dsb.classList.toggle("fill", !!b); }
+  if (dsm) dsm.innerHTML = a ? `<b>&le;</b>${dropsHTML(dupCost(a))}` : "";
+  if (!a) return step(1) + `Pin the card you want a second copy of.<br><span class="dim">Then pay for it with another card.</span>`;
+  const n = os.row.reduce((t, _, j) => t + (dupOk(j) ? 1 : 0), 0);
+  if (!b) return step(2) + `<b>${esc(byId[a].name)}</b> costs ${dropsHTML(dupCost(a))}<br>Burn a card worth <b>${dupCost(a)}</b> blood or more. <span class="dim">${n} qualif${n === 1 ? "ies" : "y"}.</span>`;
+  return step(2) + `<b>${esc(byId[a].name)}</b> will be copied.<br><b class="burn">${esc(byId[b].name)}</b> will burn.`;
+}
 function osClick(i){
   const os = RG.os; if (!os || os.busy || os.done) return;
   const id = os.row[i];
+  if (os.kind === "dup"){
+    if (os.pins.includes(i)) os.pins = os.pins[0] === i ? [] : [os.pins[0]];
+    else if (!os.pins.length){
+      if (!os.row.some((_, j) => { os.pins = [i]; const ok = dupOk(j); os.pins = []; return ok; })){ os.msg = "Nothing else in your deck is worth enough to pay for that."; return osInfo(); }
+      os.pins = [i];
+    } else {
+      if (!dupOk(i)){ os.msg = dupCost(id) < dupCost(os.row[os.pins[0]]) ? "That card is worth less blood than the original. It will not do." : "You must keep at least 1 character."; return osInfo(); }
+      os.pins = [os.pins[0], i];
+    }
+    os.msg = ""; osPlace(); osInfo(); osBtn(); return;
+  }
   if (os.pins.includes(i)) os.pins = os.pins.filter(x => x !== i);
   else {
     if (os.kind === "gamble" && isChar(id) && os.pins.filter(x => isChar(os.row[x])).length + 1 >= nCards("character")){ os.msg = "You must keep at least 1 character."; return osInfo(); }
@@ -11999,22 +12063,22 @@ async function osGain(id, cv){
   await txSleep(400); el.style.boxShadow = "";
 }
 // Duplicate: the copy slips out from under the pinned card and joins the row, then the two cards it takes burn away.
-async function osDup(os, gain, lost){
+async function osDup(os, gain, lost, sacIdx){
   os.busy = true; const sc = stage.querySelector(".tx"), cv = txCanvas(sc);
   ["#osgo", "#osleave"].forEach(s => { const b = $r(s); if (b) b.classList.add("off"); });
   const info = $r("#osinfo"); if (info) info.style.opacity = 0;
   const src = os.els[os.pins[0]], box = $r("#osdeck"), n0 = os.row.length;
   const sx = +src.style.getPropertyValue("--x"), sy = +src.style.getPropertyValue("--y");
-  os.row.push(gain); os.pins = []; os.lay = txLay(os.row.length, { y0: 530, page: true }); const l = os.lay[n0];
-  if (os.lay.pg) os.r0 = Math.max(0, l.row - os.lay.pg.vis + 1);   // turn to the page the copy lands on
+  os.row.push(gain); os.hold = sacIdx != null ? sacIdx : null; os.pins = []; os.lay = txLay(os.row.length, { y0: 530, page: true }); const l = os.lay[n0];
+  if (os.lay.pg && os.hold == null) os.r0 = Math.max(0, l.row - os.lay.pg.vis + 1);   // turn to the page the copy lands on
   box.insertAdjacentHTML("beforeend", txCard(gain, { x: sx, y: sy, r: 3, s: 240 / l.w, w: l.w, i: n0, a: "osc", cls: "dk", z: 29 }));
   const ghost = box.lastElementChild; os.els.push(ghost); void ghost.offsetWidth;
   osPlace(); await txSleep(250);
   ghost.style.transition = "transform 1.1s cubic-bezier(.2,.8,.2,1)"; txSet(ghost, { x: l.x, y: l.y, r: l.r, s: 1 });
   await txSleep(1300); ghost.style.transition = "";
-  const used = new Set([n0]), idx = lost.map(id => { const k = os.row.findIndex((r, j) => r === id && !used.has(j) && j < n0); used.add(k); return k; }).filter(k => k >= 0);
+  const used = new Set([n0]), idx = sacIdx != null ? [sacIdx] : lost.map(id => { const k = os.row.findIndex((r, j) => r === id && !used.has(j) && j < n0); used.add(k); return k; }).filter(k => k >= 0);
   if (!idx.length){ await txSleep(300); return; }   // nothing is taken
-  if (os.lay.pg){   // the cards taken may sit on another page: bring them to the middle so you see them go
+  if (os.lay.pg && os.hold == null){   // the cards taken may sit on another page: bring them to the middle so you see them go
     idx.forEach((k, j) => { const e = os.els[k]; e.classList.remove("pgoff"); e.style.zIndex = 35; txSet(e, { x: 960 + (j - (idx.length - 1) / 2) * 150, y: 800, r: 0, s: 1.25 }); });
     await txSleep(600);
   }
@@ -12024,7 +12088,7 @@ async function osDup(os, gain, lost){
   idx.forEach(k => os.els[k].classList.add("tx-burn"));
   await txFlare(cv, pts, { dur: 2.0 }); }
   idx.slice().sort((a, b) => b - a).forEach(k => { os.row.splice(k, 1); const e = os.els.splice(k, 1)[0]; if (e) e.remove(); });
-  os.lay = txLay(os.row.length, { y0: 530, page: true }); os.els.forEach((e, i) => { e.dataset.i = i; }); osPlace(); const lp = sc.querySelector(".tx-lamp"); if (lp) lp.style.opacity = 1;
+  os.hold = null; os.lay = txLay(os.row.length, { y0: 530, page: true }); os.els.forEach((e, i) => { e.dataset.i = i; }); osPlace(); const lp = sc.querySelector(".tx-lamp"); if (lp) lp.style.opacity = 1;
   await txSleep(500);
 }
 /* ---------- gamble ---------- */
@@ -12097,9 +12161,9 @@ function obvLook(sc){
   sc.addEventListener("mouseleave", () => sc.classList.remove("lk-l", "lk-r"));
 }
 function obMenu(){
-  const ob = RG.ob, canDup = total() >= 1, canSwap = obUnowned().length > 0; ob.mode = null; RG.os = null;
+  const ob = RG.ob, canDup = total() >= 2, canSwap = obUnowned().length > 0; ob.mode = null; RG.os = null;
   view(txScene("obv", `${obvEye(960, 235, .55, "big")}
-   ${obvHand("l", { ok: canDup, a: "obdup", icon: "duplicate", ttl: "DUPLICATE", desc: "Copy any card in your deck.<br>It costs you nothing.", why: "You have too few cards for it to take." })}
+   ${obvHand("l", { ok: canDup, a: "obdup", icon: "duplicate", ttl: "DUPLICATE", desc: "Copy a card in your deck by burning<br>another worth the same blood or more.", why: "You have too few cards to pay with." })}
    ${obvHand("r", { ok: canSwap, a: "obswap", icon: "sacrifice", ttl: "SACRIFICE", desc: "Sacrifice three cards for a card you<br>do not possess outside of the Tavern.", why: "The Observer turns away. There is nothing left it can show you." })}
    <button class="tbtn sm" data-a="obleave" style="--x:960;--y:1030">WALK ON</button>`, obvDecor()));
   obvLook(stage.querySelector(".tx"));
@@ -12109,9 +12173,10 @@ function obRun(){
   const ob = RG.ob, os = RG.os; if (!ob || !os || os.pins.length !== os.need || os.busy) return;
   const picks = os.pins.map(i => os.row[i]), msg = t => { os.msg = t; osInfo(); };
   if (os.kind === "dup"){
-    const gain = picks[0], lost = [];   // duplicating takes nothing from you
-    addCard(gain); lost.forEach(remCard); persist();
-    return osDup(os, gain, lost).then(() => { if (RG.os === os) osEnd(`<b>It is done.</b><br>A second one lies on the table. It costs you nothing.`); });
+    const gain = picks[0], sac = picks[1];
+    if (os.pins.length !== 2 || !dupOk(os.pins[1])) return msg("That price will not do.");
+    addCard(gain); remCard(sac); persist();
+    return osDup(os, gain, [sac], os.pins[1]).then(() => { const dm = $r("#dsm"); if (dm) dm.innerHTML = ""; if (RG.os === os) osEnd(`<b>It is done.</b><br>A second ${esc(byId[gain].name)} lies on the table. ${esc(byId[sac].name)} is gone.`); });
   }
   const left = nCards("character") - picks.filter(isChar).length; if (left < 1) return msg("You must keep at least 1 character.");
   const pool = obUnowned(); if (!pool.length) return msg("The Observer has nothing to give.");
