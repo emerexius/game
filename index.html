@@ -2719,7 +2719,8 @@ body.sacing #rgzoom{display:none!important}
 .dr-next{position:absolute;right:30px;bottom:14px;color:#ffb860;font-size:26px;opacity:0}
 .dr-next.on{opacity:1;animation:mnext 1s ease-in-out infinite}
 .dr-back{position:absolute;left:70px;bottom:50px;z-index:30}
-.dr-pan{position:absolute;left:1020px;top:60px;width:820px;max-height:640px;overflow:auto;box-sizing:border-box;padding:24px 28px;border:3px solid #7b4a1c;outline:2px solid #140a05;outline-offset:-9px;border-radius:6px;background:rgba(14,6,3,.96);box-shadow:0 18px 50px #000;z-index:15;display:none}
+.dr-pan{position:absolute;left:1020px;top:60px;width:820px;z-index:15;display:none}
+.dr-pb{max-height:590px;overflow:auto;box-sizing:border-box;box-sizing:border-box;padding:24px 28px;border:3px solid #7b4a1c;outline:2px solid #140a05;outline-offset:-9px;border-radius:6px;background:rgba(14,6,3,.96);box-shadow:0 18px 50px #000;}
 .dr-pan.on{display:block}
 .dr-ph{font:400 34px "Prescription Display","GFS Baskerville",serif;letter-spacing:.12em;color:#ffd9a0}
 .dr-ps{font:italic 22px "GFS Baskerville",serif;color:#caa56a;margin:4px 0 14px}
@@ -13321,9 +13322,11 @@ function drGo(){
 function drPanel(){
   const dr = RG.dr, pan = $r("#drpan"); if (!dr || !pan) return;
   const kept = talKept(), eq = talEquipped(), sv = TLN.nMe; TLN.nMe = 0;
-  pan.innerHTML = `<div class="dr-ph">YOUR TALISMANS</div><div class="dr-ps">${eq ? "Equipped: " + esc(TALIS[eq].n) : "Nothing equipped. Choose one to start your run with."}</div>`
+  const sc0 = (pan.querySelector(".dr-pb") || {}).scrollTop || 0;
+  pan.innerHTML = `<div class="dr-pb" id="drpb"><div class="dr-ph">YOUR TALISMANS</div><div class="dr-ps">${eq ? "Equipped: " + esc(TALIS[eq].n) : "Nothing equipped. Choose one to start your run with."}</div>`
     + kept.map(id => `<div class="dr-tr${id === eq ? " on" : ""}" data-a="drtal" data-id="${id}"><div class="tk">${talArt(id, true)}</div><div><b>${esc(TALIS[id].n)}</b><p>${esc(talText(id, "me"))}</p></div></div>`).join("")
-    + `<div class="dr-pd"><button class="rg-btn sm" data-a="drdone">Done</button></div>`;
+    + `</div><div class="dr-pd"><button class="rg-btn sm" data-a="drdone">Done</button></div>`;   // the list scrolls inside its box; Done stays put underneath
+  const pb = pan.querySelector(".dr-pb"); if (pb) pb.scrollTop = sc0;
   TLN.nMe = sv; pan.classList.add("on"); const d = $r("#dr"); if (d) d.classList.add("pan");
 }
 // A talisman can be tapped to equip it, and tapped again to put it down.
