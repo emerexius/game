@@ -4712,7 +4712,7 @@ function pmHTML(id, zone, ent){
     const pr = byId[String(id).split("__")[0]] || c;
     const pr0 = +pr.red_points || 0, pg0 = +pr.green_points || 0;
     let r, g;
-    if (ent && zone === "inplay"){ const e = effOf(ent); r = e.red_points || 0; g = e.green_points || 0; }
+    if (ent && (zone === "inplay" || zone === "opp")){ const e = effOf(ent); r = e.red_points || 0; g = e.green_points || 0; }
     else { r = +c.red_points || 0; g = +c.green_points || 0; }
     r = Math.max(0, Math.min(10, r)); g = Math.max(0, Math.min(10, g));
     if (r === pr0 && g === pg0) return "";
@@ -4746,7 +4746,7 @@ const BM_DIR = "art/CardMod/BloodMod_";
 const bmSur = (id, zone, ent) => {
   const c = byId[id]; if (!c) return 0;
   if (zone === "hand") return packSur(id, zone);
-  if (zone === "inplay" && ent && c.type === "character" && c.pack && !c.token) return 2 * packCount();
+  if ((zone === "inplay" || zone === "opp") && ent && c.type === "character" && c.pack && !c.token) return 2 * packCount();
   return 0;
 };
 function bmCost(id, zone, ent){
@@ -6545,7 +6545,7 @@ function openAct(){
   $("#am .box").innerHTML = `<div class="dxs">
     <div class="dxl dxg" style="--k:-44"></div>
     ${ins.length ? `<div class="dxl dxrail" style="--k:0;--d:.05s"><div class="dxorbs">${insG.map(orb).join("")}</div></div>` : ""}
-    <div class="dxl dxcard" style="--k:46;--d:0s"><div class="dxi2"><img class="dxi" src="${esc(imgBig(c))}" alt="${esc(c.name)}">${bmHTML(id, act.zone, act.zone === "inplay" ? entry : null)}${stE ? wf(() => stHTML(id, act.zone, stE, stSel)) : ""}</div><u></u></div>
+    <div class="dxl dxcard" style="--k:46;--d:0s"><div class="dxi2"><img class="dxi" src="${esc(imgBig(c))}" alt="${esc(c.name)}">${act.zone === "opp" && act.oo && act.oo.st ? withField(act.oo.st.inplay, () => bmHTML(id, "opp", entry)) : bmHTML(id, act.zone, act.zone === "inplay" ? entry : null)}${stE ? wf(() => stHTML(id, act.zone, stE, stSel)) : ""}</div><u></u></div>
     <div class="dxl dxn" style="--k:30;--d:.08s"><div class="dxnb"><div class="dxnm ${nmCls}">${esc(c.name)}</div><div class="dxty">${esc(head.replace(/\s*·\s*★+/, ""))}${act.zone === "opp" && act.oo ? " · " + esc(act.oo.name) : ""}</div></div><div class="dxst">${stars}</div></div>
     <div class="dxl dxpw" style="--k:0;--d:.12s"><div class="dxp">
       ${top ? `<div class="dxad">${top}</div>` : ""}${stBtns}${minis ? `<div class="dxminis">${minis}</div>` : ""}
@@ -8856,7 +8856,7 @@ function oppSlotHTML(e, pid, i){
   const dyn = e.dying ? ` dying` : "";
   const dst = e.dying ? `;--dd:-${(Math.min(Date.now() - e.dying, 1900) / 1000).toFixed(2)}s;--ar:${artAR(c)}` : "";
   const flc = (isChar && !e.dying && hasEns(effOf(e), "Flight")) ? " fl" : "", flh = flc ? `;--fh:-${((Date.now() / 1000) % 3.4).toFixed(2)}s` : "";
-  return `<div class="slot oppslot${flc}${dyn}${(e.inf || []).length || lingers(e).length ? " moldy" : ""}${sf.now ? " subm" : ""}${sf.ev ? " sub" + sf.ev : ""}${mq !== null ? " moldq" : ""}${tg ? " pick tg" : ""}" data-pid="${esc(pid)}" data-oi="${i}" ${isChar ? 'data-char="1"' : ""} style="--n:${e.att.length};--S:${sbr.h}px;--ar:${artAR(c)}${mq !== null ? `;--qo:-${(mq / 1000).toFixed(2)}s` : ""}${sf.ev ? `;--so:-${(sf.el / 1000).toFixed(2)}s` : ""}${dst}${flh}">${att}<div class="c main click ${c.tier === 3 ? "t3" : ""}" tabindex="0" role="button" aria-label="${esc(c.name)}"><div class="im"><img src="${esc(img(c))}" alt="${esc(c.name)}">${bmHTML(e.id, "opp")}${stHTML(e.id, "opp", e)}</div>${e.att.length ? `<span class="badge${cb ? " sh" : ""}">+${e.att.length}</span>` : ""}<div class="meta"><span class="nm">${esc(c.name)}</span></div>${sbr.html}${cb}${isChar ? eboxHTML(e) : ""}</div>${itagsHTML(e)}${moldHTML(e, mq)}${subHTML(sf)}${popHTML(e)}${e.dying ? deathHTML(e) : ""}</div>`;
+  return `<div class="slot oppslot${flc}${dyn}${(e.inf || []).length || lingers(e).length ? " moldy" : ""}${sf.now ? " subm" : ""}${sf.ev ? " sub" + sf.ev : ""}${mq !== null ? " moldq" : ""}${tg ? " pick tg" : ""}" data-pid="${esc(pid)}" data-oi="${i}" ${isChar ? 'data-char="1"' : ""} style="--n:${e.att.length};--S:${sbr.h}px;--ar:${artAR(c)}${mq !== null ? `;--qo:-${(mq / 1000).toFixed(2)}s` : ""}${sf.ev ? `;--so:-${(sf.el / 1000).toFixed(2)}s` : ""}${dst}${flh}">${att}<div class="c main click ${c.tier === 3 ? "t3" : ""}" tabindex="0" role="button" aria-label="${esc(c.name)}"><div class="im"><img src="${esc(img(c))}" alt="${esc(c.name)}">${bmHTML(e.id, "opp", e)}${stHTML(e.id, "opp", e)}</div>${e.att.length ? `<span class="badge${cb ? " sh" : ""}">+${e.att.length}</span>` : ""}<div class="meta"><span class="nm">${esc(c.name)}</span></div>${sbr.html}${cb}${isChar ? eboxHTML(e) : ""}</div>${itagsHTML(e)}${moldHTML(e, mq)}${subHTML(sf)}${popHTML(e)}${e.dying ? deathHTML(e) : ""}</div>`;
 }
 /* empty placeholders keep four character slots reserved so the board never jumps when a card arrives */
 const eslots = n => Array.from({ length: Math.max(0, 4 - n) }, () => `<div class="eslot"><i>empty</i></div>`).join("");
