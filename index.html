@@ -641,9 +641,13 @@ button.big{font-size:18px;padding:16px 34px}
 #ts,#cbm,#coin{z-index:13}
 #ts .box,#cbm .box{max-width:560px;text-align:center}
 #coin{background:rgba(10,14,12,.9);flex-direction:column;gap:18px;color:#fff;z-index:14;animation:castfade 2.6s linear both;pointer-events:none}
-#coin .cn{width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a0,#c8962a 60%,#7a5410);box-shadow:0 0 30px rgba(255,200,80,.6);animation:coinflip 1.4s ease-in-out both}
+#coin .cwrap{perspective:900px;width:260px;height:260px;margin-bottom:6px;filter:drop-shadow(0 0 26px rgba(255,200,120,.45))}
+#coin .cn{position:relative;width:260px;height:260px;transform-style:preserve-3d;animation:coinflip 1.9s cubic-bezier(.25,.6,.3,1) both}
+#coin .cn i{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;background:center/100% 100% no-repeat}
+#coin .cn i.f{background-image:url(art/coin_heads.webp)}
+#coin .cn i.b{background-image:url(art/coin_tails.webp);transform:rotateX(180deg)}
 #coin h2{font:700 30px var(--display);margin:0}
-@keyframes coinflip{0%{transform:translateY(60px) rotateX(0)}50%{transform:translateY(-70px) rotateX(900deg)}100%{transform:translateY(0) rotateX(1800deg)}}
+@keyframes coinflip{0%{transform:translateY(30px) scale(.8) rotateX(0)}45%{transform:translateY(-120px) scale(1.12) rotateX(var(--e1))}78%{transform:translateY(8px) scale(1) rotateX(calc(var(--e) - 14deg))}90%{transform:translateY(-10px) scale(1) rotateX(calc(var(--e) + 5deg))}100%{transform:translateY(0) scale(1) rotateX(var(--e))}}   /* the coin always lands showing the face of whoever goes first: --e is a whole number of turns (YOU) or plus a half turn (FOE) */
 .dfrow{display:grid;grid-template-columns:90px 1fr;gap:10px;align-items:center;text-align:left;background:#1d1a14;border:1px solid #6b4a14;border-radius:8px;padding:8px;margin:8px 0}
 .dfrow img{width:90px;border-radius:4px;display:block}
 .dfrow select{width:100%;margin-top:4px}
@@ -1551,8 +1555,8 @@ button{background:#2b1a0e;border-color:#080301;color:var(--ink);box-shadow:2px 3
 .rlmk{position:absolute;top:-14px;width:22px;height:48px;margin-left:-11px;border-radius:11px;background:radial-gradient(circle at 35% 30%,#e8e0cc,#6b5c3e);border:3px solid #2e1b0d;transition:left .6s cubic-bezier(.3,1.5,.4,1);box-shadow:0 5px 6px rgba(0,0,0,.45)}
 .rlcoinw{perspective:700px;width:130px;height:130px;flex:none}
 .rlcoin{position:relative;width:130px;height:130px;transform-style:preserve-3d;transition:transform 1.7s cubic-bezier(.2,.7,.2,1)}
-.rlcoin i{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;backface-visibility:hidden;font:700 34px var(--display);font-style:normal;color:#3b2606;background:radial-gradient(circle at 35% 28%,#fff0a8,#d8a62a 55%,#8a5e10);border:6px double #5a3a0a;box-shadow:0 8px 10px rgba(0,0,0,.45)}
-.rlcoin i.b{transform:rotateY(180deg)}
+.rlcoin i{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;font-style:normal;background:url(art/coin_heads.webp) center/100% 100% no-repeat;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))}
+.rlcoin i.b{transform:rotateY(180deg);background-image:url(art/coin_tails.webp)}
 .rlcards{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
 .rlc{--c:#2f5f9a;position:relative;width:118px;height:146px;border:4px solid var(--c);border-radius:8px 10px 7px 11px;background:rgba(255,246,214,.4);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px;text-align:center;font:700 23px/1 var(--display);color:#2e1b0d;flex:none;transition:filter .3s,opacity .3s,transform .3s}
 .rlc small{font:700 18px/1.05 var(--display);color:#5a3a1c}
@@ -4960,7 +4964,8 @@ function startLocal(g){
   for (let i = 0; i < g.ho; i++) if (play.pile.other.length) play.hand.push(play.pile.other.pop());
   play.fresh = { from: 0 };
   const el = $("#coin");
-  el.innerHTML = `<div class="cn"></div><h2>${esc(pname(g.who))} goes first</h2>`;
+  const mine = g.who === me();
+  el.innerHTML = `<div class="cwrap"><div class="cn" style="--e:${mine ? 1800 : 1980}deg;--e1:${mine ? 900 : 990}deg"><i class="f"></i><i class="b"></i></div></div><h2>${mine ? "You go first" : esc(pname(g.who)) + " goes first"}</h2>`;
   el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; el.classList.add("on");
   setTimeout(() => el.classList.remove("on"), 2600);
   if (g.who === me()) setTimeout(beginMyTurn, 2650);
@@ -11273,7 +11278,7 @@ function rlPage(k){
   }
   if (k === "start"){
     return li(["The starting player is picked with a <b>coin flip</b>.", "The host selects how many <b>Character</b> and <b>Other</b> cards both players start with."]) +
-      vis("Try it · the coin flip", `<div class="rlrow" style="gap:34px"><div class="rlcoinw"><div class="rlcoin" id="rlcoin" style="transform:rotateY(${RL.coinR}deg)"><i>YOU</i><i class="b">FOE</i></div></div><div><button class="rlb" data-rl="coin">Flip the coin</button><div class="rlnote" id="rlcr" style="margin-top:12px;font-size:28px">${RL.coin || "Heads goes first. Tap to flip."}</div></div></div>`) +
+      vis("Try it · the coin flip", `<div class="rlrow" style="gap:34px"><div class="rlcoinw"><div class="rlcoin" id="rlcoin" style="transform:rotateY(${RL.coinR}deg)"><i></i><i class="b"></i></div></div><div><button class="rlb" data-rl="coin">Flip the coin</button><div class="rlnote" id="rlcr" style="margin-top:12px;font-size:28px">${RL.coin || "Heads goes first. Tap to flip."}</div></div></div>`) +
       vis("Setup", `<div class="rlrow" style="gap:22px">${rlCard("ch", "N", "Characters")}<span class="rlarrow">+</span>${rlCard("it", "N", "Other cards")}<span class="rlnote" style="font-size:26px;flex:1 1 200px">The host picks N. Both players start with the same amounts.</span></div>`);
   }
   if (k === "turn"){
