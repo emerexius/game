@@ -2711,12 +2711,13 @@ body.sacing #rgzoom{display:none!important}
 .dr-hs.ent:hover{background:radial-gradient(ellipse 60% 60% at 50% 45%,rgba(255,140,40,.16),transparent 75%)}
 .dr-hs.dor:hover{background:radial-gradient(ellipse 55% 55% at 50% 55%,rgba(255,150,50,.14),transparent 75%)}
 .dr.busy .dr-hs,.dr.out .dr-hs{pointer-events:none}
-.dr-box{position:absolute;left:700px;top:760px;width:1180px;min-height:190px;padding:30px 46px 36px;box-sizing:border-box;border:3px solid #7b4a1c;outline:2px solid #140a05;outline-offset:-9px;border-radius:6px;background:linear-gradient(rgba(34,16,8,.95),rgba(14,6,3,.97));box-shadow:0 18px 50px #000,0 0 40px rgba(255,120,30,.18);opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s;z-index:20;cursor:pointer;pointer-events:none}
+.dr-box{position:absolute;left:600px;top:716px;width:1300px;height:340px;box-sizing:border-box;background:url(art/dore/dore_textbox.png) 0 0/100% 100% no-repeat;filter:drop-shadow(0 14px 26px rgba(0,0,0,.75));opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s;z-index:20;cursor:pointer;pointer-events:none}
+.dr-box::before{content:"";position:absolute;inset:0;-webkit-mask:url(art/dore/dore_textbox.png) 0 0/100% 100% no-repeat;mask:url(art/dore/dore_textbox.png) 0 0/100% 100% no-repeat;background:rgba(8,3,2,.4);z-index:0}
 .dr-box.on{opacity:1;transform:none;pointer-events:auto}
-.dr-name{position:absolute;left:30px;top:-26px;padding:3px 22px 4px;background:#3a1a08;border:2px solid #9a5a1e;color:#ffd9a0;font:600 26px/1.2 "GFS Baskerville",serif;letter-spacing:.08em}
-.dr-txt{font:400 31px/1.36 "GFS Baskerville",serif;color:#ffe9c8;text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 14px rgba(255,150,60,.3);min-height:2.7em}
+.dr-name{position:absolute;left:44px;top:-58px;width:404px;height:132px;display:flex;align-items:center;justify-content:center;padding:0 40px 8px;box-sizing:border-box;background:url(art/dore/dore_nameplate.png) 0 0/100% 100% no-repeat;color:#ffd9a0;font:600 28px/1.1 "GFS Baskerville",serif;letter-spacing:.1em;text-shadow:0 2px 0 #000;z-index:3;white-space:nowrap;overflow:hidden}
+.dr-txt{position:absolute;z-index:2;left:130px;top:104px;width:1040px;height:132px;overflow:hidden;font:400 28px/1.3 "GFS Baskerville",serif;color:#ffe9c8;text-shadow:0 2px 0 rgba(0,0,0,.8),0 0 14px rgba(255,150,60,.3)}
 .dr-txt .h{opacity:0}
-.dr-next{position:absolute;right:30px;bottom:14px;color:#ffb860;font-size:26px;opacity:0}
+.dr-next{position:absolute;z-index:2;right:140px;bottom:62px;color:#ffb860;font-size:24px;opacity:0;text-shadow:0 2px 0 #000}
 .dr-next.on{opacity:1;animation:mnext 1s ease-in-out infinite}
 .dr-back{position:absolute;left:70px;bottom:50px;z-index:30}
 .dr-pan{position:absolute;left:1020px;top:60px;width:820px;z-index:15;display:none}
@@ -2814,16 +2815,17 @@ body.sacing #rgzoom{display:none!important}
 @keyframes mdust{0%{opacity:0;transform:translate(0,0)}20%{opacity:.8}80%{opacity:.5}100%{opacity:0;transform:translate(26px,130px)}}
 #machine .mvig{left:-1400px;right:-1400px;top:-600px;bottom:-600px;background:radial-gradient(ellipse 1100px 760px at 50% 44%,transparent 38%,rgba(2,1,1,.78) 82%,#020101 100%)}
 /* dialogue */
-#machine .mbox{left:300px;top:872px;width:1320px;min-height:178px;padding:26px 44px 30px;box-sizing:border-box;border:3px solid #7b5a37;outline:2px solid #140a05;outline-offset:-9px;border-radius:3px;background:linear-gradient(rgba(34,20,11,.93),rgba(14,8,4,.96));box-shadow:0 0 0 2px #140a05,0 12px 36px rgba(0,0,0,.8),inset 0 0 40px rgba(0,0,0,.6),0 0 60px rgba(255,170,80,.12);pointer-events:auto}
-#machine .mname{position:absolute;left:30px;top:-24px;padding:3px 20px 4px;background:#3a2412;border:2px solid #7b5a37;color:#f1d79c;font:600 24px/1.2 var(--serif);letter-spacing:.06em;text-shadow:0 1px 0 #000}
-#machine .mtxt{font:400 35px/1.36 var(--serif);color:#f2dfb4;text-shadow:0 2px 0 rgba(0,0,0,.6);min-height:3em}
+#machine .mbox{left:310px;top:744px;width:1300px;height:340px;box-sizing:border-box;background:url(art/dore/dore_textbox.png) 0 0/100% 100% no-repeat;filter:drop-shadow(0 14px 26px rgba(0,0,0,.75));pointer-events:auto}
+#machine .mbox::before{content:"";position:absolute;inset:0;-webkit-mask:url(art/dore/dore_textbox.png) 0 0/100% 100% no-repeat;mask:url(art/dore/dore_textbox.png) 0 0/100% 100% no-repeat;background:rgba(8,3,2,.4);z-index:0}
+#machine .mname{position:absolute;left:44px;top:-58px;width:404px;height:132px;display:flex;align-items:center;justify-content:center;padding:0 40px 8px;box-sizing:border-box;background:url(art/dore/dore_nameplate.png) 0 0/100% 100% no-repeat;color:#f1d79c;font:600 28px/1.1 var(--serif);letter-spacing:.1em;text-shadow:0 2px 0 #000;z-index:3;white-space:nowrap;overflow:hidden}
+#machine .mtxt{position:absolute;z-index:2;left:130px;top:104px;width:1040px;height:132px;overflow:hidden;font:400 28px/1.3 var(--serif);color:#f2dfb4;text-shadow:0 2px 0 rgba(0,0,0,.8)}
 #machine .mtxt .h{opacity:0}
-#machine .mnext{position:absolute;right:30px;bottom:14px;color:#e9b86a;font-size:26px;opacity:0;animation:mnext 1s ease-in-out infinite}
+#machine .mnext{position:absolute;z-index:2;right:140px;bottom:62px;color:#e9b86a;font-size:24px;opacity:0;animation:mnext 1s ease-in-out infinite;text-shadow:0 2px 0 #000}
 #machine .mnext.on{opacity:1}
 @keyframes mnext{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
 #machine .mskip{right:46px;top:40px;padding:6px 18px;font-size:20px;opacity:.7;pointer-events:auto;cursor:pointer}
 #machine .mskip:hover{opacity:1}
-#machine .mhint{left:0;width:1920px;top:1050px;text-align:center;color:#a98a5c;font:italic 18px var(--serif);opacity:.8}
+#machine .mhint{left:0;width:1920px;top:24px;text-align:center;color:#a98a5c;font:italic 18px var(--serif);opacity:.8}
 @media(prefers-reduced-motion:reduce){#machine *{animation:none!important}}
 </style>
 <style id="ui2">
@@ -8306,7 +8308,9 @@ function machineIntro(done){
   };
   const nextLine = () => {
     if (++li >= lines.length){ close(); return; }
-    cur = lines[li]; ci = 0; typing = true; nx.classList.remove("on"); paint(0); timer = setTimeout(tick, 220);
+    cur = lines[li]; ci = 0; typing = true; nx.classList.remove("on"); paint(0);
+    tx.style.fontSize = ""; for (let fs = 28; fs > 17 && tx.scrollHeight > tx.clientHeight + 1; fs--) tx.style.fontSize = fs + "px";   // whole line is laid out (hidden) from the start: shrink until it sits inside the frame
+    timer = setTimeout(tick, 220);
   };
   const advance = () => { if (closed) return; if (typing) finishLine(); else nextLine(); };
   let key;
@@ -13303,7 +13307,9 @@ function entryScene(){
     if (!dr.intro){ clearTimeout(dr.hide); dr.hide = setTimeout(() => { if (RG.dr === dr && !dr.typing) box.classList.remove("on"); }, 4500); } };
   const tick = () => { if (RG.dr !== dr) return; if (dr.ci >= dr.cur.length) return fin(); const ch = dr.cur[dr.ci++]; paint(dr.ci);
     if (/\S/.test(ch) && typeof machineBlip === "function") machineBlip(ch); dr.tm = setTimeout(tick, /[.!?]/.test(ch) ? 300 : /[,;:]/.test(ch) ? 160 : 32); };
-  dr.say = text => { clearTimeout(dr.hide); clearTimeout(dr.tm); box.classList.add("on"); dr.cur = text; dr.ci = 0; dr.typing = true; nx.classList.remove("on"); paint(0); dr.tm = setTimeout(tick, 150); };
+  dr.say = text => { clearTimeout(dr.hide); clearTimeout(dr.tm); box.classList.add("on"); dr.cur = text; dr.ci = 0; dr.typing = true; nx.classList.remove("on"); paint(0);
+    tx.style.fontSize = ""; for (let fs = 28; fs > 17 && tx.scrollHeight > tx.clientHeight + 1; fs--) tx.style.fontSize = fs + "px";   // the whole line is laid out (hidden) from the start, so shrink until it sits inside the frame
+    dr.tm = setTimeout(tick, 150); };
   dr.hideBox = () => { clearTimeout(dr.hide); box.classList.remove("on"); };
   window.drNext = () => { if (RG.dr !== dr) return; if (dr.typing) return fin();
     if (!dr.intro){ dr.hideBox(); return; }
