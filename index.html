@@ -6517,8 +6517,8 @@ function openAct(){
     const sv = m => { const w = m === "norm" ? null : (eoS.when || []).find(x => x.key === m); return { a: Math.max(0, w ? w.attack : eoS.attack), h: Math.max(0, w ? w.health : eoS.health) }; };
     const cl = (v, r) => v > r ? "up" : v < r ? "dn" : "";
     const cur = sv(stSel);
-    if (tiles.Attack) tiles.Attack = { ...tiles.Attack, v: String(cur.a), cls: cl(cur.a, bA) };
-    if (tiles.Health) tiles.Health = { ...tiles.Health, v: String(cur.h), cls: cl(cur.h, bH) };
+    tiles.Attack = { ...(tiles.Attack || { sm: "" }), v: String(cur.a), cls: cl(cur.a, bA) };   // always set: a tile with a printed 0 is not drawn by statsHTML, which left the sheet at 0 even when attachments/bound cards raise it
+    tiles.Health = { ...(tiles.Health || { sm: "" }), v: String(cur.h), cls: cl(cur.h, bH) };
     stBtns = `<div class="dxsec">Stats When</div><div class="dxstm">${[["norm", "Normal"], ["atk", "Attacking"], ["blk", "Blocking"]].map(([m, l]) => { const v = sv(m); return `<button data-stm="${m}" class="${m === stSel ? "sel" : ""}">${l}<b><span class="${cl(v.a, bA)}">${v.a}</span>/<span class="${cl(v.h, bH)}">${v.h}</span></b></button>`; }).join("")}</div>`;
   }
   const numKeys = ["Attack", "Health", "Red Points", "Green Points", "Blood Cost", "Token Cost"];
@@ -13243,7 +13243,7 @@ const DORE_CHAT = ["Ready for another round?", "Don't have too much fun!", "You 
 // Talismans carried out of the Tavern (the Tavernkeeper's never is), and the one equipped for the next run.
 const talKept = () => { const a = store.get("talKeep"); return Array.isArray(a) ? a.filter(id => TALIS[id] && id !== "tavern") : []; };
 const talEquipped = () => { const e = store.get("talEq"); return e && talKept().includes(e) ? e : null; };
-const DORE_IMG = ["bg", "shelf", "bar", "gob", "light"], DORE_D = { bg: 10, shelf: 22, bar: 46, gob: 34, light: 28 };
+const DORE_IMG = ["bg", "shelf", "bar", "gob", "gobb", "light"], DORE_D = { bg: 10, shelf: 22, bar: 46, gob: 34, gobb: 34, light: 28 };   // gobb = the same Dore with his eyes shut, faded in over gob to blink
 const DORE_SRC = { x: 1306, y: 123 };   // where the lamp light comes from, in stage pixels (upper right)
 // One flame: a fast shimmer, a slow sway and now and then a gust that makes it sink and spring back (about 0..1).
 function doreFlame(t){
@@ -13258,7 +13258,7 @@ function entryScene(){
   // A new Talisman since last time: Dore stops you and talks first (no talisman panel until you speak to him again).
   const forced = !first && !!store.get("doreTalNew") && talKept().length > 0, lines = forced ? [DORE_TAL] : DORE_FIRST, intro0 = first || forced;
   const dr = RG.dr = { first, forced, lines, busy: intro0, go: false, typing: false, cur: "", ci: 0, pi: -1, intro: intro0, tm: 0, hide: 0, last: -1, mx: 0, my: 0, tmx: 0, tmy: 0 };
-  const imgs = DORE_IMG.map(k => `<img class="dr-ly" id="dr_${k}" src="art/dore/dore_${k === "gob" ? "goblin" : k}.webp" alt="" draggable="false">`).join("");
+  const imgs = DORE_IMG.map(k => `<img class="dr-ly" id="dr_${k}" src="art/dore/dore_${k === "gob" ? "goblin" : k === "gobb" ? "goblin_blink" : k}.webp" alt="" draggable="false"${k === "gobb" ? ' style="opacity:0"' : ""}>`).join("");
   view(`<div class="dr${intro0 ? " busy" : ""}" id="dr">${imgs}<div class="dr-dark" id="drdark"></div><div class="dr-glow" id="drglow"></div><div class="dr-vig"></div>
    <div class="dr-shade"></div><div class="dr-hs ent" data-a="drenter"><i>Enter the Tavern &rsaquo;</i></div><div class="dr-hs dor" data-a="drdore"><i>Talk to Dore</i></div>
    <div class="dr-pan" id="drpan"></div>
@@ -13276,7 +13276,15 @@ function entryScene(){
     if (RG.dr !== dr || !el.isConnected){ dr.off(); return; }
     const t = (performance.now() - t0) / 1000;
     dr.mx += (dr.tmx + Math.sin(t * .35) * .5 - dr.mx) * .06; dr.my += (dr.tmy * .6 + Math.sin(t * .23 + 1) * .3 - dr.my) * .06;
-    for (const k of DORE_IMG){ let oy = -dr.my * DORE_D[k] * .6; if (k === "gob") oy += Math.sin(t * 1.6) * 3; lys[k].style.transform = `translate(${(-dr.mx * DORE_D[k]).toFixed(1)}px,${oy.toFixed(1)}px)`; }
+    // blink: a soft fade to the closed-eyes frame and back, with a tiny settle bounce as the eyes reopen (now and then a quick double blink)
+    if (dr.nb === undefined) dr.nb = t + 1.6 + Math.random() * 2;
+    if (t >= dr.nb){ dr.bs = t; dr.nb = t + 2.4 + Math.random() * 3.8; if (Math.random() < .22) dr.nb = t + .62; }
+    let bo = 0, bb = 0;
+    if (dr.bs !== undefined){ const u = t - dr.bs, sm = x => x * x * (3 - 2 * x);
+      bo = u < .12 ? sm(u / .12) : u < .2 ? 1 : u < .4 ? 1 - sm((u - .2) / .2) : 0;
+      bb = u > 0 && u < 1.1 ? Math.sin(u * 15) * Math.exp(-u * 5.5) * 2.2 : 0; }
+    if (lys.gobb) lys.gobb.style.opacity = bo.toFixed(3);
+    for (const k of DORE_IMG){ let oy = -dr.my * DORE_D[k] * .6; if (k === "gob" || k === "gobb") oy += Math.sin(t * 1.6) * 3 + bb; lys[k].style.transform = `translate(${(-dr.mx * DORE_D[k]).toFixed(1)}px,${oy.toFixed(1)}px)`; }
     if (!(fr++ & 1)){
       const f = doreFlame(t), at = `circle at ${DORE_SRC.x}px ${DORE_SRC.y}px`, W = 1920;
       const r1 = W * (.2 + .22 * f), r2 = W * (.8 + .5 * f), a = .78 - .36 * f;
@@ -14608,7 +14616,7 @@ function gameOver(reason, extra){
   store.set(KEY, null); restore();
   if (reason === "leave"){
     const nm = id => byId[id] ? byId[id].name : id, cs = (extra && extra.cards) || [], tl = extra && extra.tal;
-    const line = (cs.length ? `${cs.map(nm).join(", ")} ${cs.length > 1 ? "are" : "is"} yours now, in the Binder, for good.` : "You carried no new cards out.") + (tl ? `<br>${esc(TALIS[tl].n)} is yours to equip at Dore's desk.` : "");
+    const line = (cs.length ? `${cs.map(nm).join(", ")} ${cs.length > 1 ? "were" : "was"} permanently compiled.` : "You carried no new cards out.") + (tl ? `<br>${esc(TALIS[tl].n)} is yours to equip at Dore's desk.` : "");
     view(`<div class="rg-bg" style="background:radial-gradient(ellipse 900px 700px at 50% 45%,rgba(120,70,10,.4),#020101 80%)"></div><div class="rg-over"><h1 class="kept">Victorious.</h1>
     <div class="st">You left the Tavern.<br>Tavernkeeper Victories: ${sum.a}<br>${line}</div>
     <div class="bt"><button class="rg-btn" data-a="again">Walk again</button><button class="rg-btn" data-a="leave">Return to menu</button></div></div>`);
