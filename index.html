@@ -2261,13 +2261,24 @@ body.fit .arena .tplane .fieldrow{gap:30px!important}
 
 /* ---- Clash phase: inked, scratchy, dark ---- */
 #clash{position:fixed;inset:0;z-index:12;pointer-events:none;contain:layout style}
-.cln{position:absolute;z-index:85;overflow:visible;pointer-events:none;opacity:.42}
-.cln.gry{opacity:.75}
-.cln.intro{animation:clintro 1.3s ease-out backwards}
+.cln{position:absolute;z-index:85;overflow:visible;pointer-events:none;opacity:.5;--gl:255,40,26}
+.cln.fly{--gl:255,206,50}.cln.aq{--gl:40,150,255}
+.cln.gry{opacity:.78}
+.cln.intro{animation:clintro 2.6s cubic-bezier(.2,.7,.2,1) backwards}
 .cln.intro.up{animation-name:clintrou}
-@keyframes clintro{0%{clip-path:inset(0 0 100% 0);opacity:1}55%{clip-path:inset(0 0 0 0);opacity:1}100%{clip-path:inset(0 0 0 0);opacity:.42}}
-@keyframes clintrou{0%{clip-path:inset(100% 0 0 0);opacity:1}55%{clip-path:inset(0 0 0 0);opacity:1}100%{clip-path:inset(0 0 0 0);opacity:.42}}
-body.cldrag .cln.ok{opacity:.5}
+@keyframes clintro{
+0%{clip-path:inset(0 0 100% 0);opacity:1;filter:brightness(3.2) saturate(.5) drop-shadow(0 0 46px rgba(var(--gl),1)) drop-shadow(0 0 16px rgba(var(--gl),1))}
+7%{clip-path:inset(0 0 0 0);opacity:1;filter:brightness(3.2) saturate(.5) drop-shadow(0 0 46px rgba(var(--gl),1)) drop-shadow(0 0 16px rgba(var(--gl),1))}
+16%{clip-path:inset(0 0 0 0);opacity:1;filter:brightness(2) saturate(1.2) drop-shadow(0 0 34px rgba(var(--gl),.9))}
+34%{clip-path:inset(0 0 0 0);opacity:1;filter:brightness(1.3) drop-shadow(0 0 16px rgba(var(--gl),.6))}
+100%{clip-path:inset(0 0 0 0);opacity:.5;filter:brightness(1) drop-shadow(0 0 0 rgba(var(--gl),0))}}
+@keyframes clintrou{
+0%{clip-path:inset(100% 0 0 0);opacity:1;filter:brightness(3.2) saturate(.5) drop-shadow(0 0 46px rgba(var(--gl),1)) drop-shadow(0 0 16px rgba(var(--gl),1))}
+7%{clip-path:inset(0 0 0 0);opacity:1;filter:brightness(3.2) saturate(.5) drop-shadow(0 0 46px rgba(var(--gl),1)) drop-shadow(0 0 16px rgba(var(--gl),1))}
+16%{clip-path:inset(0 0 0 0);opacity:1;filter:brightness(2) saturate(1.2) drop-shadow(0 0 34px rgba(var(--gl),.9))}
+34%{clip-path:inset(0 0 0 0);opacity:1;filter:brightness(1.3) drop-shadow(0 0 16px rgba(var(--gl),.6))}
+100%{clip-path:inset(0 0 0 0);opacity:.5;filter:brightness(1) drop-shadow(0 0 0 rgba(var(--gl),0))}}
+body.cldrag .cln.ok{opacity:.7}
 body.cldrag .cln.no{opacity:.14}
 .cln.hot{opacity:1!important}
 body.clmenu .cln{opacity:.16!important}
@@ -2301,6 +2312,7 @@ body.cldrag #zones .acenter>:not(.tplane),body.cldrag #zones .tplane>:not(.tsurf
 @keyframes clflow{to{stroke-dashoffset:-60}}
 .clnum{position:fixed;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:46% 54% 50% 50%/52% 46% 54% 48%;background:#150605;border:2px solid #8f1b12;color:#e6cf9c;font:700 17px/24px var(--display),Georgia,serif;text-align:center;pointer-events:none;transform:rotate(-6deg);box-shadow:0 0 0 1px #000,0 2px 6px #000}
 .clnum.fly{border-color:#b8921e}
+.clnum.aq{border-color:#1f7fd0}
 .clpv{position:fixed;transform:translate(-50%,-50%) rotate(-1.2deg);min-width:64px;padding:5px 10px 4px;border-radius:3px 6px 4px 5px;background:rgba(14,7,4,.84);border:1.5px solid #5a3a1c;color:#ecd7a8;font:700 17px/1.2 var(--display),Georgia,serif;letter-spacing:.02em;text-align:center;pointer-events:none;animation:clblink 1.2s steps(2,jump-none) infinite;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.7)}
 .clpv small{display:block;font:italic 600 12px/1.3 var(--display),Georgia,serif;opacity:.88}
 .clpv.dead{background:rgba(24,24,24,.88);color:#b9b2a2;border-color:#4a4a4a;transform:translate(-50%,-50%) rotate(1.4deg)}
@@ -3877,6 +3889,11 @@ function ambFreeze(){
   return true;
 }
 const enchOf = id => { const c = byId[id]; return c && c.type === "enchantment" ? (c.enchantment_add || c.name) : null; };
+// Flight and Aquatic never share a character.
+const ENX = { Flight: "Aquatic", Aquatic: "Flight" };
+const enAdds = id => { const q = byId[id]; return !q ? [] : q.type === "enchantment" ? [q.enchantment_add || q.name] : asArr(q.enchantment_add); };
+const enBlocked = (have, id) => enAdds(id).some(n => ENX[n] && asArr(have).includes(ENX[n]));
+const enHave = c => [...asArr(c.innate_enchantment), ...asArr(c.rgBound).flatMap(enAdds)];
 
 // Rules text for an enchantment, with its numbers filled in.
 function enchText(name, o){
@@ -7152,6 +7169,7 @@ function finishPick(si){
   const pk = play.pick, e = play.inplay[si];
   const list = zl(pk.zone);
   if (e && gOf(e.id) === "character" && e.att.length >= maxAtt()){ toast("Attachment limit reached", `That character already has ${maxAtt()} attachments. Choose another one.`); return; }
+  if (e && gOf(e.id) === "character" && list[pk.i] && enBlocked(withField(play.inplay, () => effOf(e)).innate_enchantment, list[pk.i])){ toast("Flight and Aquatic don't mix", `${byId[e.id].name} can't take ${byId[list[pk.i]].name}. Choose another character.`); return; }
   const lack = list[pk.i] && costLack(list[pk.i]);
   if (lack){ toast(lack[0], lack[1]); return; }
   play.pick = null;
@@ -9180,25 +9198,84 @@ function clCurve(x1, y1, x2, y2, bend, N){
   for (let k = 0; k <= N; k++){ const t = k / N, u = 1 - t; pts.push([u * u * x1 + 2 * u * t * cx + t * t * x2, u * u * y1 + 2 * u * t * cy + t * t * y2]); }
   return pts;
 }
-// A broad, soft ribbon lying on the table: faint where it starts, heavier and wider toward the target, ending in a wide blunt point.
+// The attack direction: a hand-drawn arrow (art/Attack) bent along the curve from the attacker to the target. Red for most attackers, yellow for Flight, blue for Aquatic, and grey once the attack is blocked.
+const ATK_IMG = {};
+function atkImg(k){
+  let i = ATK_IMG[k];
+  if (!i){ i = ATK_IMG[k] = new Image(); i.onload = () => document.querySelectorAll("canvas.cln").forEach(c => c._draw && c._draw()); i.src = "art/Attack/Atk_" + k + ".png"; }
+  return i;
+}
+["Red", "Flight", "Aquatic"].forEach(atkImg);
 function clLine(x1, y1, x2, y2, cls, seed, bend, wmax, pad){
-  const blk = cls.includes("blk"), fly = cls.includes("fly"), N = 24, P = pad || 90, R = clRand(seed || 7);
-  const L = Math.hypot(x2 - x1, y2 - y1) || 1, pts = clCurve(x1, y1, x2, y2, bend, N);
-  const minX = Math.min(...pts.map(p => p[0])) - P, minY = Math.min(...pts.map(p => p[1])) - P, maxX = Math.max(...pts.map(p => p[0])) + P, maxY = Math.max(...pts.map(p => p[1])) + P;
-  const loc = pts.map(p => [p[0] - minX, p[1] - minY]), W = wmax || (blk ? 17 : 38);
-  const half = k => { const t = k / N; if (t > .8) return W * 1.25 * (1 - t) / .2 * .95 + 1; return (W * .28 + W * .72 * Math.pow(t / .8, 1.2)) * (1 + (R() - .5) * .22); };
-  const edge = (m, sgn) => loc.map((p, k) => { const q = loc[Math.min(N, k + 1)], o = loc[Math.max(0, k - 1)], tx = q[0] - o[0], ty = q[1] - o[1], tl = Math.hypot(tx, ty) || 1; const h = half(k) * m; return [p[0] - ty / tl * h * sgn, p[1] + tx / tl * h * sgn]; });
-  const poly = m => { const l = edge(m, 1), r = edge(m, -1).reverse(); return "M" + l.concat(r).map(p => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L") + "Z"; };
-  const line = pp => "M" + pp.map(p => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L");
-  const gry = cls.includes("gry"), rgb = gry ? "158,156,150" : blk ? "214,198,160" : fly ? "200,156,30" : "150,18,10";
-  const id = "clg" + Math.floor(R() * 1e9), g0 = loc[0], g1 = loc[N];
-  const stk = [0, 1].map(j => { const o = (j ? .45 : -.4) * W * .5; return line(loc.map((p, k) => { const q = loc[Math.min(N, k + 1)], oo = loc[Math.max(0, k - 1)], tx = q[0] - oo[0], ty = q[1] - oo[1], tl = Math.hypot(tx, ty) || 1, t = k / N; return [p[0] - ty / tl * o * t, p[1] + tx / tl * o * t]; }).slice(0, N - 3)); });
-  const el = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  el.setAttribute("class", "cln " + cls); el.setAttribute("width", (maxX - minX).toFixed(0)); el.setAttribute("height", (maxY - minY).toFixed(0));
-  el.style.left = minX.toFixed(1) + "px"; el.style.top = minY.toFixed(1) + "px";
-  el.innerHTML = `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${g0[0].toFixed(1)}" y1="${g0[1].toFixed(1)}" x2="${g1[0].toFixed(1)}" y2="${g1[1].toFixed(1)}"><stop offset="0" stop-color="rgb(${rgb})" stop-opacity="${blk ? 0 : .5}"/><stop offset=".3" stop-color="rgb(${rgb})" stop-opacity="${blk ? .35 : .95}"/><stop offset="1" stop-color="rgb(${rgb})" stop-opacity="${blk ? .8 : gry ? .8 : .3}"/></linearGradient></defs>`
-    + `<path class="halo" d="${poly(1.55)}" fill="url(#${id})" fill-opacity=".38"/><path class="rb" d="${poly(1)}" fill="url(#${id})"/><path class="eg" d="${line(edge(1, 1))}"/><path class="eg" d="${line(edge(1, -1))}"/>`
-    + (blk ? "" : `<path class="st" d="${stk[0]}"/><path class="st s2" d="${stk[1]}"/>`);
+  const gry = cls.includes("gry") || cls.includes("blk"), kind = cls.includes("fly") ? "Flight" : cls.includes("aq") ? "Aquatic" : "Red", N = 24, SC = 1.5, P = (pad || 90) + 70, GL = gry ? "205,205,205" : kind === "Flight" ? "255,206,50" : kind === "Aquatic" ? "40,150,255" : "255,40,26";
+  const R = clRand(seed || 7);
+  const pts = clCurve(x1, y1, x2, y2, bend, N);
+  const cxm = (x1 + x2) / 2 + bend, cym = (y1 + y2) / 2;
+  // the path, which can be walked a little past the target (t > 1) for the crash
+  const bez = t => { const u = 1 - t; return [u * u * x1 + 2 * u * t * cxm + t * t * x2, u * u * y1 + 2 * u * t * cym + t * t * y2]; };
+  const ext = [0, .25, .5, .75, 1, 1.2, 1.3].map(bez);
+  const minX = Math.min(...pts.map(p => p[0]), ...ext.map(p => p[0])) - P, minY = Math.min(...pts.map(p => p[1]), ...ext.map(p => p[1])) - P, maxX = Math.max(...pts.map(p => p[0]), ...ext.map(p => p[0])) + P, maxY = Math.max(...pts.map(p => p[1]), ...ext.map(p => p[1])) + P;
+  const lb = t => { const q = bez(t); return [q[0] - minX, q[1] - minY]; };
+  let L = 0; { let pv = lb(0); for (let k = 1; k <= 40; k++){ const c = lb(k / 40); L += Math.hypot(c[0] - pv[0], c[1] - pv[1]); pv = c; } }
+  const wid = Math.min(L * .4, (wmax || 38) * 2.9), M = 44;
+  const el = document.createElement("canvas");
+  el.className = "cln " + cls; el.width = Math.round((maxX - minX) * SC); el.height = Math.round((maxY - minY) * SC);
+  el.style.left = minX.toFixed(1) + "px"; el.style.top = minY.toFixed(1) + "px"; el.style.width = (maxX - minX).toFixed(0) + "px"; el.style.height = (maxY - minY).toFixed(0) + "px";
+  const spikes = Array.from({ length: 11 }, (_, i) => ({ a: (i - 5) / 5 * 1.3 + (R() - .5) * .22, l: .7 + R() * .6 }));
+  // st: null for the resting arrow, or the animation clock in ms
+  el._draw = st => {
+    const img = atkImg(kind); if (!img.complete || !img.naturalWidth) return;
+    const g = el.getContext("2d"), IW = img.naturalWidth, IH = img.naturalHeight, anim = st != null;
+    let h = 1;
+    if (anim){
+      // erupts from the card and slams past the target, then bounces back onto it
+      if (st < 130){ const x = st / 130; h = 1.14 * (1 - Math.pow(1 - x, 3)); }
+      else { const x = Math.min(1, (st - 130) / 230); h = 1 + .14 * Math.cos(x * Math.PI * 2) * Math.exp(-3.2 * x); }
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, el.width, el.height); g.save(); g.scale(SC, SC);
+    if (h > .02){
+      if (gry) g.filter = "grayscale(1) brightness(1.3) contrast(.9)";
+      for (let k = 0; k < M; k++){
+        const t0 = k / M, t1 = (k + 1) / M, c0 = lb(h * t0), c1 = lb(h * t1), tx = c1[0] - c0[0], ty = c1[1] - c0[1], tl = Math.hypot(tx, ty) || 1;
+        const nx = -ty / tl, ny = tx / tl, w = wid * (.9 + .1 * Math.sin(Math.PI * Math.min(1, t1 * 1.1))) * (h < 1 ? 1 + .3 * (1 - h) : 1 + .12 * (h - 1) * -1);
+        const sy = (1 - t1) * IH, sh = Math.min(IH - sy, (t1 - t0) * IH + 1.5);
+        g.setTransform(SC * (nx * w / IW), SC * (ny * w / IW), SC * (-tx / ((t1 - t0) * IH)), SC * (-ty / ((t1 - t0) * IH)), SC * (c1[0] - nx * w / 2), SC * (c1[1] - ny * w / 2));
+        g.drawImage(img, 0, sy, IW, sh, 0, 0, IW, sh);
+      }
+      g.filter = "none";
+    }
+    g.setTransform(SC, 0, 0, SC, 0, 0);
+    if (anim && !gry){
+      // blast at the card as it erupts
+      if (st < 260){ const q = st / 260, c = lb(0), rg = g.createRadialGradient(c[0], c[1], 0, c[0], c[1], 70 + 60 * q); rg.addColorStop(0, `rgba(255,255,255,${.9 * (1 - q)})`); rg.addColorStop(.35, `rgba(${GL},${.8 * (1 - q)})`); rg.addColorStop(1, `rgba(${GL},0)`); g.fillStyle = rg; g.beginPath(); g.arc(c[0], c[1], 130, 0, 6.3); g.fill(); }
+      // crash at the target: shock ring and a forward splash of spikes
+      if (st > 95 && st < 520){
+        const q = (st - 95) / 425, e = lb(1), e0 = lb(.97), ang = Math.atan2(e[1] - e0[1], e[0] - e0[0]), fade = Math.pow(1 - q, 1.4), rad = 16 + 92 * (1 - Math.pow(1 - q, 3));
+        g.lineCap = "round";
+        g.strokeStyle = `rgba(${GL},${fade})`; g.lineWidth = 9 * (1 - q) + 1; g.beginPath(); g.ellipse(e[0], e[1], rad * 1.15, rad * .8, ang, 0, 6.3); g.stroke();
+        g.strokeStyle = `rgba(255,255,255,${fade * .9})`; g.lineWidth = 3 * (1 - q) + .5; g.beginPath(); g.ellipse(e[0], e[1], rad * 1.15, rad * .8, ang, 0, 6.3); g.stroke();
+        spikes.forEach(sp => { const a = ang + sp.a, r0 = rad * .55, r1 = r0 + (30 + 85 * (1 - Math.pow(1 - q, 2))) * sp.l; g.strokeStyle = `rgba(${GL},${fade})`; g.lineWidth = 6 * (1 - q) + 1; g.beginPath(); g.moveTo(e[0] + Math.cos(a) * r0, e[1] + Math.sin(a) * r0); g.lineTo(e[0] + Math.cos(a) * r1, e[1] + Math.sin(a) * r1); g.stroke(); });
+      }
+    }
+    g.restore();
+    // light and visibility follow the clock
+    if (anim){
+      const fl = st < 130 ? 1 : Math.max(0, 1 - (st - 130) / 560), op = st < 360 ? 1 : 1 - .5 * Math.min(1, (st - 360) / 760);
+      el.style.visibility = ""; el.style.opacity = gry ? "" : op.toFixed(3);
+      el.style.filter = fl > .01 && !gry ? `brightness(${(1 + 1.8 * fl).toFixed(2)}) drop-shadow(0 0 ${(8 + 34 * fl).toFixed(0)}px rgba(${GL},${(.35 + .65 * fl).toFixed(2)}))` : "";
+    } else { el.style.opacity = ""; el.style.filter = ""; }
+  };
+  // run the animation; t0 is the clock time it starts, so a redraw part-way through carries on from where it was
+  el._play = t0 => {
+    const tick = () => {
+      if (el._seen && !el.isConnected) return; if (el.isConnected) el._seen = true; const st = Date.now() - t0;
+      if (st < 0){ el.style.visibility = "hidden"; requestAnimationFrame(tick); return; }
+      if (st > 1150){ el._draw(null); return; }
+      el._draw(st); requestAnimationFrame(tick);
+    };
+    el.style.visibility = "hidden"; tick();
+  };
+  el._draw(null);
   el._pts = pts;
   return el;
 }
@@ -9263,19 +9340,20 @@ function clashSync(){
   const field = document.querySelector(cb.role === "att" ? "#opps .oppwrap, #opps" : "#zones .fieldrow .table, #zones .fieldrow");
   const fr = field ? field.getBoundingClientRect() : null;
   const pv = mode !== "att" ? clPreview(cb) : null;
+  const aqOf = a => { try { return hasEns(a.mine ? effOf(a.ent) : withField((net.players[cb.from].st || {}).inplay || [], () => effOf(a.ent)), "Aquatic"); } catch (_){ return false; } };
   const flyOf = a => { try { return hasEns(a.mine ? effOf(a.ent) : withField((net.players[cb.from].st || {}).inplay || [], () => effOf(a.ent)), "Flight"); } catch (_){ return false; } };
   const geo = [], tp = P.tp;
   const mids = atts.map(q => { const rr = clRect(q.el); return rr ? S2L(rr.left + rr.width / 2, rr.top + rr.height / 2)[0] : 0; }), mean = mids.reduce((t, v) => t + v, 0) / (mids.length || 1);
   atts.forEach((a, n) => {
     const r = clRect(a.el); if (!r) return;
-    const fly = flyOf(a), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const fly = flyOf(a), aq = !fly && aqOf(a), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     a.el.classList.add("clA"); if (fly) a.el.classList.add("clFly");
     // Size of the card on the table, in the table's own units.
     const lw = Math.hypot(...[0, 1].map(k => S2L(r.left, cy)[k] - S2L(r.right, cy)[k])), lh = Math.hypot(...[0, 1].map(k => S2L(cx, r.top)[k] - S2L(cx, r.bottom)[k]));
     let S, E;
     const tpH = tp.offsetHeight;
-    if (a.mine){ S = S2L(cx, r.top + 4); E = [S[0], Math.max(S[1] - lh * 2.7, 30)]; }
-    else { S = S2L(cx, r.bottom - 4); E = [S[0], Math.min(S[1] + lh * 2.7, tpH - 30)]; }
+    if (a.mine){ S = S2L(cx, r.top + 4); E = [S[0], Math.max(S[1] - lh * 2.15, 30)]; }
+    else { S = S2L(cx, r.bottom - 4); E = [S[0], Math.min(S[1] + lh * 2.15, tpH - 30)]; }
     const blocked = !!(cb.role === "def" && cb.asg[a.i]);
     if (blocked){
       // the grey ribbon runs from the attacker to the card that is blocking it
@@ -9283,13 +9361,13 @@ function clashSync(){
       if (bR){ const T = S2L(bR.left + bR.width / 2, bR.top + bR.height * .3); E = [T[0], T[1]]; }
     }
     const out = atts.length < 2 ? (a.i % 2 ? 1 : -1) : (mids[n] < mean ? -1 : mids[n] > mean ? 1 : (a.i % 2 ? 1 : -1)), bend = out * 0.26 * Math.abs(E[1] - S[1]);
-    const ln = clLine(S[0], S[1], E[0], E[1], blocked ? "gry" : fly ? "fly" : "", 31 * (a.i + 3) + (a.ent.uid + "").length * 17, bend, lw * .27, lw * .65);
+    const ln = clLine(S[0], S[1], E[0], E[1], blocked ? "gry" : fly ? "fly" : aq ? "aq" : "", 31 * (a.i + 3) + (a.ent.uid + "").length * 17, bend, lw * .27, lw * .65);
     ln.dataset.i = a.i; if (a.mine) ln.classList.add("up");
     const el0 = Date.now() - (cb._t0 || (cb._t0 = Date.now()));
-    if (el0 < 1900){ ln.classList.add("intro"); ln.style.animationDelay = (600 - el0) + "ms"; }
+    if (el0 < 1750 && !blocked) ln._play((cb._t0 || Date.now()) + 600);
     if (mode !== "att") tp.appendChild(ln);   // the attacker never sees the lines
     if (blocked){ a.el.classList.add("clPulse", "clBl"); }
-    if (cb.att && cb.att.length > 1 || cb.uids && cb.uids.length > 1){ const nEl = document.createElement("div"); nEl.className = "clnum" + (fly ? " fly" : ""); nEl.textContent = a.i + 1; anchor(nEl, r.left + 14, r.top + 14); }
+    if (cb.att && cb.att.length > 1 || cb.uids && cb.uids.length > 1){ const nEl = document.createElement("div"); nEl.className = "clnum" + (fly ? " fly" : aq ? " aq" : ""); nEl.textContent = a.i + 1; anchor(nEl, r.left + 14, r.top + 14); }
     geo.push({ a, r, S, E, lh, lw, fly, pts: ln._pts, out, blocked, ln });
   });
   CL.geo = geo;
@@ -9896,7 +9974,7 @@ function aiRun(a){
   }
   if (a.k === "att"){
     const si = play.inplay.findIndex(e => e.uid === a.tuid), e = play.inplay[si];
-    if (!isAttach(id) || !e || gOf(e.id) !== "character" || e.dying || e.att.length >= maxAtt() || costLack(id, "hand")) return false;
+    if (!isAttach(id) || !e || gOf(e.id) !== "character" || e.dying || e.att.length >= maxAtt() || costLack(id, "hand") || enBlocked(effOf(e).innate_enchantment, id)) return false;
     // never attach something that would drop the card to 0 health
     e.att.push(id); const hpAfter = withField(play.inplay, () => effOf(e).health || 0); e.att.pop();
     if (hpAfter <= 0) return false;
@@ -13139,7 +13217,7 @@ function bindPick(c, have, rnd){
   const R = c.red_points || 0, G = c.green_points || 0, A = c.attack || 0, H = c.health || 0;
   const hasEn = n => asArr(c.innate_enchantment).includes(n);
   Object.keys(byId).forEach(id => {
-    const q = byId[id]; if (!bindable(id) || q.rogue || asArr(q.condition_add).length || have.includes(id) || !bindFits({ health: H + have.reduce((t, h) => t + (+byId[h].health || 0), 0) }, q)) return;
+    const q = byId[id]; if (!bindable(id) || q.rogue || asArr(q.condition_add).length || have.includes(id) || enBlocked([...enHave(c), ...have.flatMap(h => enAdds(h))], id) || !bindFits({ health: H + have.reduce((t, h) => t + (+byId[h].health || 0), 0) }, q)) return;
     let v = .25;
     if ((q.red_points || 0) > 0) v += q.red_points * (R >= G ? 1.2 : .3) * (1 + R * .4) * (hasEn("Bloodlust") ? 1.6 : 1);
     if ((q.green_points || 0) > 0) v += q.green_points * (G >= R ? 1.2 : .3) * (1 + G * .4) * (hasEn("Toxic") || hasEn("Defender") ? 1.6 : 1);
@@ -13169,7 +13247,7 @@ function enchantDeck(deck, bosses, rnd){
     GREEN_EN.forEach(e => w[e] = (c.green_points || 0) * 2 * Math.pow(fg * 2, 2));
     Object.keys(UTIL_EN).forEach(e => w[e] = UTIL_EN[e]);
     Object.keys(themed).forEach(e => { if (w[e] != null) w[e] += 4 * themed[e]; });
-    Object.keys(w).forEach(e => { if (!STACKS.has(e) && have.includes(e)) w[e] = 0; });
+    Object.keys(w).forEach(e => { if ((!STACKS.has(e) && have.includes(e)) || (ENX[e] && have.includes(ENX[e]))) w[e] = 0; });
     const names = Object.keys(w).filter(e => w[e] > 0); if (!names.length) return null;
     let t = names.reduce((a, e) => a + w[e], 0) * rnd(); for (const e of names){ t -= w[e]; if (t <= 0) return e; } return names[names.length - 1];
   };
@@ -14230,7 +14308,7 @@ function spoilsDeck(){
 /* ---------- the apothecary: bind a prescription to a character for good ---------- */
 const apPres = () => Object.keys(D()).filter(bindable).sort((a, b) => cardCmp(byId[a], byId[b]));
 const apChars = () => Object.keys(D()).filter(isChar).sort((a, b) => cardCmp(byId[a], byId[b]));
-const apOk = (ch, pr) => { const c = byId[ch], q = byId[pr]; return !!c && !!q && asArr(c.rgBound).length < BIND_CAP && bindFits(c, q); };
+const apOk = (ch, pr) => { const c = byId[ch], q = byId[pr]; return !!c && !!q && asArr(c.rgBound).length < BIND_CAP && bindFits(c, q) && !enBlocked(enHave(c), pr); };
 const apNew = (ch, pr) => { const c = byId[ch], v = mkVid(c.base || ch, c.rgEns, [...asArr(c.rgBound), pr]); rgEnsure(v); return v; };
 const AP_INTRO = "I will prescribe your cards with any treatments you bring me. This prescription is permanent, however, so make a wise decision.";
 const AP_CY = 424; // height of the cards in the middle
@@ -14348,7 +14426,7 @@ function respiteInnate(id, bosses){
     RED_EN.forEach(e => w[e] = R * 2 * Math.pow(fr * 2, 2) + .3);
     GREEN_EN.forEach(e => w[e] = G * 2 * Math.pow(fg * 2, 2) + .3);
     Object.keys(UTIL_EN).forEach(e => w[e] = UTIL_EN[e]);
-    Object.keys(w).forEach(e => { if (!STACKS.has(e) && have.includes(e)) w[e] = 0; });
+    Object.keys(w).forEach(e => { if ((!STACKS.has(e) && have.includes(e)) || (ENX[e] && have.includes(ENX[e]))) w[e] = 0; });
     const names = Object.keys(w).filter(e => w[e] > 0); if (!names.length) break;
     let t = names.reduce((q, e) => q + w[e], 0) * rnd(), pick = names[names.length - 1];
     for (const e of names){ t -= w[e]; if (t <= 0){ pick = e; break; } }
@@ -14439,7 +14517,7 @@ const scRisk = n => n < SC_FREE ? 0 : Math.min(1, .1 * Math.pow(2, n - SC_FREE))
 const scWarnText = () => { const n = (RG.sc && RG.sc.n) || 0; return n < SC_FREE ? `${SC_FREE - n} free enchantment${SC_FREE - n === 1 ? "" : "s"} left, then the card may be destroyed` : `&#9888; ${Math.round(scRisk(n) * 100)}% chance the card is destroyed`; };
 const hasEn = (id, nm) => asArr(byId[id].innate_enchantment).includes(nm);
 // Can this enchantment still go on at least one character in the deck?
-const enchUsable = nm => STACKS.has(nm) || Object.keys(D()).some(id => isChar(id) && !hasEn(id, nm));
+const enchUsable = nm => Object.keys(D()).some(id => isChar(id) && (STACKS.has(nm) || !hasEn(id, nm)) && !(ENX[nm] && hasEn(id, ENX[nm])));
 const SCBACK = "art/Prescription_Card_-_Cover.png";
 // How the enchantment would change a character's numbers. Null when it changes none (it only adds a rule).
 function scStat(id, nm){
@@ -14504,7 +14582,7 @@ async function sorcererPick(nm){
   const o = stage.querySelectorAll(".scoff")[idx], cap = stage.querySelectorAll(".sccap")[idx];
   // inventory of characters that can take it
   const inst = obInst().filter(isChar);
-  const used = new Set(), ok = id => !used.has(id) && (STACKS.has(nm) || !hasEn(id, nm)), list = inst.map((id, i) => i).filter(i => ok(inst[i])), cnt = Math.min(1, list.length);
+  const used = new Set(), ok = id => !used.has(id) && (STACKS.has(nm) || !hasEn(id, nm)) && !(ENX[nm] && hasEn(id, ENX[nm])), list = inst.map((id, i) => i).filter(i => ok(inst[i])), cnt = Math.min(1, list.length);
   Object.assign(sc, { nm, inst, list, cnt, ok, used, sel: [], cur: Math.min(1, Math.max(0, list.length - 1)), col });
   await txSleep(350); if (!live()) return;
   txSet(o, { x: 960, y: 520, s: .8 }); cap.style.opacity = 0;
