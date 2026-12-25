@@ -2981,8 +2981,8 @@ body.sacing #rgzoom{display:none!important}
 @keyframes tlrTxt{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .tlrev .tlbtn{position:absolute;top:972px;padding:12px 42px;font:400 28px "Prescription Display","GFS Baskerville",serif;letter-spacing:.14em;color:#f0dcae;background:rgba(14,6,4,.85);border:2px solid #8a6a2c;cursor:pointer;opacity:0;animation:tlrTxt .7s ease 2.2s forwards}
 .tlrev .tlbtn:hover{background:#2a120c;border-color:#d9a84e;box-shadow:0 0 22px rgba(217,168,78,.4)}
-.tlrev .tlbtn.take{left:700px}.tlrev .tlbtn.leave{left:1060px}
-.tlrev .tlr-cur{position:absolute;left:0;right:0;top:918px;font:italic 20px "GFS Baskerville",serif;color:#b99a62}
+.tlrev .tlbtn.take{left:auto;right:1000px}.tlrev .tlbtn.leave{left:980px}
+.tlrev .tlr-cur{position:absolute;left:0;right:0;top:918px;text-align:center;font:italic 20px "GFS Baskerville",serif;color:#b99a62}
 
 /* chromatic-aberration look, to match the token art */
 .tlart.ok svg{display:none}
@@ -12288,6 +12288,7 @@ body.rgx>*:not(#rg):not(#ask):not(#lvpop):not(#am){display:none!important}
 #schov h4{margin:0 0 6px;font:700 30px/1.05 var(--display);color:#fff;text-shadow:0 0 12px rgba(150,120,255,.6)}
 #schov .sg{color:#e6defa}#schov .en span{display:block;font-size:14px;line-height:1.3;margin-top:3px;opacity:.9}
 .sccd.sel{box-shadow:0 0 0 3px var(--ac),0 0 40px var(--ac),0 14px 28px #000}
+.sccd .var{position:absolute;left:-6px;top:-10px;z-index:4;background:#3a1a5a;color:#e9c9ff;border:2px solid #a77bd6;border-radius:16px;padding:0 10px;font:600 24px/32px "Prescription Display";text-decoration:none;box-shadow:0 0 14px rgba(160,110,230,.7)}
 .sccd .seal{position:absolute;right:-14px;top:-14px;width:84px;height:84px;display:flex;align-items:center;justify-content:center;transform:scale(0);transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
 .sccd.sel .seal{transform:scale(1)}
 .sccd .seal i{position:absolute;inset:-6px;border-radius:50%;background:radial-gradient(closest-side,var(--ac),transparent);filter:blur(6px)}
@@ -14524,8 +14525,8 @@ async function sorcererPick(nm){
 }
 function scBuildCv(){
   const sc = RG.sc, cv = $r("#sccv"); cv.innerHTML = "";
-  sc.els = sc.list.map((ii, k) => { const id = sc.inst[ii];
-    cv.insertAdjacentHTML("beforeend", `<div class="sccd" data-id="${esc(id)}" style="--ac:${sc.col};transition:none"><img src="${art(id)}" alt="" draggable="false"><div class="seal"><i></i><img src="${ENSYM(sc.nm)}" alt=""></div></div>`);
+  sc.els = sc.list.map((ii, k) => { const id = sc.inst[ii], c = byId[id];
+    cv.insertAdjacentHTML("beforeend", `<div class="sccd" data-id="${esc(id)}" style="--ac:${sc.col};transition:none"><img src="${art(id)}" alt="" draggable="false">${bmHTML(id)}${stHTML(id, "deck")}${varBadge(c)}<div class="seal"><i></i><img src="${ENSYM(sc.nm)}" alt=""></div></div>`);
     const el = cv.lastElementChild; el.onmouseenter = () => { if (sc.phase === 2) scHover(id); }; el.onmouseleave = () => scHover(null);
     el.onclick = () => { if (sc.phase !== 2) return; if (sc.cur === k) scToggle(k); else { sc.cur = k; scLayout(); } }; return el; });
   scLayout(); requestAnimationFrame(() => requestAnimationFrame(() => sc.els.forEach(e => { e.style.transition = ""; })));
