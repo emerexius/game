@@ -3442,35 +3442,70 @@ function img(c){ return THUMBS && /^art\//.test(c.art) ? "art_t/" + encodeURI(c.
 // pictures used by the big card view are then pulled in quietly in the background.
 const ARTKEEP = [], ARTDONE = new Set();
 let ldBox = null, ldRun = null;
+const LD = { t: 0, s: 0, pv: -1, last: 0, raf: 0, el: null };
+// The lit ring eases toward the real loading progress, so it fills smoothly instead of in jumps.
+function ldTick(now){
+  if (!ldBox){ LD.raf = 0; return; }
+  const dt = Math.min(.1, (now - (LD.last || now)) / 1000); LD.last = now;
+  const d = LD.t - LD.s;
+  LD.s = Math.abs(d) < .0008 ? LD.t : LD.s + d * (1 - Math.exp(-dt * (LD.t >= 1 ? 6 : 3.2)));
+  if (LD.s !== LD.pv && LD.el){ LD.pv = LD.s; LD.el.style.setProperty("--p", LD.s.toFixed(4)); }
+  LD.raf = requestAnimationFrame(ldTick);
+}
 function ldShow(){
   if (BOT || ldBox) return;
   const st = document.createElement("style");
-  st.textContent = `#ldscr{position:fixed;inset:0;z-index:2147483000;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;transition:opacity .55s ease;font-family:var(--display,Georgia,serif);color:#fff;user-select:none}
+  st.textContent = `#ldscr{position:fixed;inset:0;z-index:2147483000;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .55s ease;font-family:var(--display,Georgia,serif);color:#fff;user-select:none;overflow:hidden}
 #ldscr.out{opacity:0;pointer-events:none}
 #ldscr>*{transition:opacity .8s ease}
-#ldscr.dim>*{opacity:0!important;animation:none}
-#ldscr .t{font-size:clamp(34px,5.2vw,78px);letter-spacing:.22em;text-transform:uppercase;animation:ldbr 3s ease-in-out infinite}
-@keyframes ldbr{0%,100%{opacity:.78}50%{opacity:1}}
-#ldscr .bar{width:min(440px,60vw);height:6px;border:1px solid rgba(255,255,255,.55);border-radius:4px;background:#000;overflow:hidden}
-#ldscr .bar i{display:block;height:100%;width:0;background:#fff;transition:width .18s linear}
-#ldscr .m{font-size:15px;letter-spacing:.12em;color:rgba(255,255,255,.75);min-height:1.2em}`;
+#ldscr.dim>*{opacity:0!important;animation:none;transition-duration:.8s!important;transition-delay:0s!important}
+#ldscr .ldy{position:relative;width:min(70vh,82vw);aspect-ratio:1;margin-top:-4vh;opacity:0}
+#ldscr.on .ldy{opacity:1;transition-duration:1.6s}
+#ldscr .ldb{position:absolute;inset:0;will-change:transform;animation:ldbob 5.6s ease-in-out infinite}
+@keyframes ldbob{0%,100%{transform:translateY(-.7vh)}50%{transform:translateY(.7vh)}}
+#ldscr .ldy img{position:absolute;z-index:1;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#ldscr .ldt,#ldscr .ldp,#ldscr .ldg{position:absolute;left:50%;top:50%;width:48%;height:48%;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}
+#ldscr .ldt,#ldscr .ldp{z-index:0}
+#ldscr .ldg{z-index:2}
+#ldscr .ldt{background:#fcfcfc;opacity:.07}
+#ldscr .ldp,#ldscr .ldg i{background:conic-gradient(from 0deg,#fcfcfc 0,#fcfcfc calc(var(--p,0)*360deg - 2.5deg),rgba(252,252,252,0) calc(var(--p,0)*360deg + .3deg))}
+#ldscr .ldp{opacity:min(1,calc(var(--p,0)*40))}
+#ldscr .ldg{filter:blur(1.5vh);opacity:calc(min(1,var(--p,0)*40)*.5)}
+#ldscr .ldg i{position:absolute;inset:0;border-radius:50%;-webkit-mask:radial-gradient(circle closest-side,transparent 72%,#000 76%,#000 96%,transparent 99%);mask:radial-gradient(circle closest-side,transparent 72%,#000 76%,#000 96%,transparent 99%)}
+#ldscr .ldx{position:absolute;left:0;right:0;bottom:7vh;text-align:center;font-size:clamp(20px,2.9vh,36px);letter-spacing:.42em;padding-left:.42em;text-transform:uppercase;color:rgba(255,255,255,.82);opacity:0}
+#ldscr.on .ldx{opacity:1;transition-duration:1.2s;transition-delay:.7s}
+#ldscr .ldx i{display:inline-block;font-style:normal;animation:ldtx 3s ease-in-out infinite}
+@keyframes ldtx{0%,100%{opacity:.55}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){#ldscr .ldb,#ldscr .ldx i{animation:none}}`;
   document.head.appendChild(st);
   ldBox = document.createElement("div"); ldBox.id = "ldscr";
-  ldBox.innerHTML = `<div class="t">Prescription</div><div class="bar"><i></i></div><div class="m">Preparing…</div>`;
+  ldBox.innerHTML = `<div class="ldy"><div class="ldb"><div class="ldt"></div><div class="ldp"></div><img src="art/loading/loading_symbol.webp" alt="" draggable="false"><div class="ldg"><i></i></div></div></div><div class="ldx"><i>Loading</i></div>`;
   document.body.appendChild(ldBox);
+  LD.t = LD.s = 0; LD.pv = -1; LD.last = 0; LD.el = ldBox.querySelector(".ldy");
+  if (!LD.raf) LD.raf = requestAnimationFrame(ldTick);
+  // fade the symbol in once its picture is decoded (and never leave the screen blank if it fails)
+  const box = ldBox, im = box.querySelector("img"); let shown = false;
+  const go = () => { if (shown) return; shown = true; requestAnimationFrame(() => box.classList.add("on")); };
+  try { (im.decode ? im.decode() : Promise.reject()).then(go, go); } catch (_) { go(); }
+  setTimeout(go, 700);
 }
-function ldSet(done, total, msg){
+function ldSet(done, total){
   if (!ldBox) return;
-  const f = ldBox.querySelector(".bar i"), m = ldBox.querySelector(".m");
-  if (f) f.style.width = (total ? Math.min(100, done / total * 100) : 0).toFixed(1) + "%";
-  if (m) m.textContent = msg || (total ? `Loading art  ${done} / ${total}` : "Preparing…");
+  LD.t = total ? Math.min(1, done / total) : 0;
 }
 let ldAfter = null;
 function ldHide(){
-  if (!ldBox || ldBox.dataset.hiding) return;
-  const b = ldBox, fin = () => { ldBox = null; const f = ldAfter; ldAfter = null; if (f){ try { f(); } catch (e){ console.error(e); } } b.classList.add("out"); setTimeout(() => { try { b.remove(); } catch (_) {} }, 700); };
-  // first launch: the loading text fades to dark, the screen rests in black for a moment, then the Primary Ink logo begins
-  if (ldAfter && !MENU_SEEN && !MENU_REDUCED){ b.dataset.hiding = "1"; b.classList.add("dim"); setTimeout(fin, 1900); } else fin();
+  if (!ldBox || ldBox.dataset.go) return;
+  const b = ldBox; b.dataset.go = "1"; LD.t = 1;
+  const t0 = performance.now();
+  const run = () => {
+    const fin = () => { ldBox = null; const f = ldAfter; ldAfter = null; if (f){ try { f(); } catch (e){ console.error(e); } } b.classList.add("out"); setTimeout(() => { try { b.remove(); } catch (_) {} }, 700); };
+    // first launch: the loading text fades to dark, the screen rests in black for a moment, then the Primary Ink logo begins
+    if (ldAfter && !MENU_SEEN && !MENU_REDUCED){ b.dataset.hiding = "1"; b.classList.add("dim"); setTimeout(fin, 1900); } else fin();
+  };
+  // let the light finish filling the circle before the screen goes
+  const wait = () => { if (ldBox !== b) return; if (LD.s < .985 && performance.now() - t0 < 900) setTimeout(wait, 40); else run(); };
+  wait();
 }
 // Load one picture into memory and decode it. Never rejects; a broken or slow file just counts as done.
 function artLoad(url, keep){
@@ -4438,11 +4473,11 @@ function deathHTML(e){
 // Transition ends when anyone sacrifices; Greenify ends when any character is defeated.
 function flipOff(){ if (play && play.flp) play.flp = false; Object.keys(net.players).forEach(pid => { sendCmd(pid, { k: "flipoff" }); if (net.players[pid].st) net.players[pid].st.flp = false; }); }
 function greenOff(){ if (play && play.grn) play.grn = false; Object.keys(net.players).forEach(pid => { sendCmd(pid, { k: "grnoff" }); if (net.players[pid].st) net.players[pid].st.grn = false; }); }
-function startDeath(ent, auto){
+function startDeath(ent, auto, seen){
   if (ent.dying) return;
   if (gOf(ent.id) === "character" && greenOn()) greenOff();
   // dying is a timestamp: the death animation plays until DEATH_MS has passed.
-  ent.dying = Date.now();
+  ent.dying = seen ? Date.now() - (DEATH_MS - 200) : Date.now();   // seen: the battle already showed it falling, so only the last moment is left
   ms(m => { if (gOf(ent.id) === "character") m.lost++; });
   if (auto) toast("Defeated", `${byId[ent.id].name} was defeated.`, "info");
   netEvent({ k: "defeat", id: ent.id });
@@ -4454,7 +4489,7 @@ function startDeath(ent, auto){
     if (i < 0) return;
     resolveDeath(i);
     renderPlay();
-  }, DEATH_MS);
+  }, seen ? 200 : DEATH_MS);
 }
 
 // Remove a defeated card: pay out Blood / Dry Blood, return attachments, then discard it or turn it into Mites / Zombie Squirrels / a Parallel copy.
@@ -4826,7 +4861,7 @@ function stHTML(id, zone, ent, force){
       stLast[key] = val;
       if (stAt[key]) el = Date.now() - stAt[key];
     }
-    if (a === pa && h === ph && !mode) return "";
+    if (a === pa && h === ph) return "";   // same as the printed numbers: leave the card art alone, whatever the attack / block mode
     const num = (v, ref) => `<span class="n ${v > ref ? "u" : v < ref ? "d" : ""}">${String(v).split("").map(d => `<i style="--b:url('art/CardMod/${v > ref ? "g" : v < ref ? "r" : "d"}${d}.png');aspect-ratio:${[.509,.596,.675,.627,.605,.662,.702,.728,.575,.57][+d]}"></i>`).join("")}</span>`;
     const tot = String(a).length + String(h).length, sc = tot <= 2 ? 1 : tot === 3 ? .86 : .72;
     return `<st class="stmod${c.token || /^token-/.test(String(id)) ? " tk" : ""}${mode ? " mk-" + mode : ""}${el < 600 ? " stchg" : ""}" style="--s:${sc}${el < 600 ? `;--el:${el}ms` : ""}" data-k="${a}/${h}${mode || ""}">${num(a, pa)}<span class="sl"></span>${num(h, ph)}</st>`;
@@ -5396,13 +5431,17 @@ function settleBattle(dead){
   // Characters: the dead start dying, survivors heal.
   play.inplay.forEach(e => {
     if (gOf(e.id) !== "character" || e.dying) return;
-    if (dead ? dead.has(e.uid) : (effOf(e).health || 0) <= 0) startDeath(e, true);
+    if (dead ? dead.has(e.uid) : (effOf(e).health || 0) <= 0) startDeath(e, true, KOSEEN.has(e.uid));
     else e.dmg = 0;
   });
+  // The other player's fallen characters are still in the last state we got from them: drop them now so they cannot flash back before their next update.
+  if (dead && dead.size) Object.values(net.players || {}).forEach(o => { const l = o && o.st && o.st.inplay; if (!l) return; for (let i = l.length - 1; i >= 0; i--) if (dead.has(l[i].uid)) l.splice(i, 1); });
+  KOSEEN.clear();
 }
 
 /* ---- sequential battle playback ---- */
 let ANIM = null;
+const KOSEEN = new Set();   // characters whose defeat the battle animation has already shown (no second death effect afterwards)
 
 // Play the battle animation for the events from simulate(). `flip` = the attacker is the opponent. `endFn` says whether the last hit ends the game.
 function playBattle(evs, flip, endFn){
@@ -5411,7 +5450,7 @@ function playBattle(evs, flip, endFn){
   if (skipIt) return Promise.resolve();
   // A = state of this playback (speed, running animations, elements to clean up).
   clashClear();
-  liveD = {}; clearTimeout(liveT);
+  liveD = {}; clearTimeout(liveT); KOSEEN.clear();
   const A = ANIM = { skip: false, sp: 1, dirty: false, anims: new Set(), pend: new Set(), dom: [], map: {}, hid: [] };
   document.body.classList.add("battling"); const ambOn = ambFreeze();
   // uid -> slot element, taken before anything changes
@@ -5662,7 +5701,7 @@ function playBattle(evs, flip, endFn){
         else num("0", tx, ty - 20, "pt");
         if (st.back > 0){ const o2 = ctr(px.p.getBoundingClientRect()); num(`−${st.back}`, o2.x + 52, o2.y + 30); liveHit(s.a, st.back); }
         setTimeout(() => slot.classList.remove("bhit"), 700 / A.sp);
-        if (!st.spill && s.dead.includes(st.u)) slot.classList.add("ko");
+        if (!st.spill && s.dead.includes(st.u)){ slot.classList.add("ko"); KOSEEN.add(st.u); }
         if (s.conds[st.u]) s.conds[st.u].forEach((c, q) => num(c, tx, ty + 14 + q * 24, "cd"));
         if (s.k === "clash" && st.back > 0 && s.conds[s.a]) s.conds[s.a].forEach((c, q) => num(c, ctr(px.p.getBoundingClientRect()).x, ctr(px.p.getBoundingClientRect()).y + 30 + q * 24, "cd"));
         // Conduit: the Conduit card sends a bolt to every other opposing character
@@ -5691,7 +5730,7 @@ function playBattle(evs, flip, endFn){
     const hold = 280 + Math.min(450, ((s.toB || 0) + (s.toA || 0)) * 30) + s.lines.length * 90;
     await sleep(hold);
     // return
-    if (s.dead.includes(s.a)){ px.m.closest(".slot").classList.add("ko"); await ani(px.p, [{ opacity: 1 }, { opacity: 0 }], { duration: 260 }); }
+    if (s.dead.includes(s.a)){ KOSEEN.add(s.a); px.m.closest(".slot").classList.add("ko"); await ani(px.p, [{ opacity: 1 }, { opacity: 0 }], { duration: 260 }); }
     else await ani(px.p, [{ transform: px.p.getAnimations && px.p.getAnimations().length ? getComputedStyle(px.p).transform : "none" }, { transform: "translate(0,0) rotate(0deg) scale(1)" }], { duration: 220, easing: "ease-in-out" });
     tgEls.forEach(el => el.classList.remove("btg"));
     px.m.style.opacity = ""; px.p.remove();
@@ -8196,18 +8235,18 @@ const MACHINE_FIRST = [
   "Hello Patron.",
   "I am The Machine, a soul-imbued mechanized husk powered by the magic of these here cards.",
   "And yes, there is power within these cards, but the knowledge of how to harness them has been lost to time.",
-  "Now wandering patrons such as you play for nothing more than a sense of accomplish.",
-  "I am not here to judge, that is not my prerogative.",
+  "Now wandering patrons such as you play for nothing more than a sense of accomplishment.",
+  "I am not here to judge; that is not my prerogative.",
   "My only interests lie in offering challenge to patrons.",
   "I hope for a fair and fun battle."
 ];
 const MACHINE_QUIPS = [
-  "Welcome, how have you're endeavors fared?",
-  "Your Deck is intriguing, I hope you have the skill to support it's complexion.",
+  "Welcome, how have your endeavors fared?",
+  "Your deck is intriguing; I hope you have the skill to support its complexion.",
   "I apologize for any mistakes I make; I am just a robot after all.",
-  "Are you loser or a fighter? This battle will decide.",
-  "I am programmed to make mistakes, for you its just plain human error.",
-  "I vaguely remember my human form, it was much less appealing than this shell I'm afraid."
+  "Are you a loser or a fighter? This battle will decide.",
+  "I am programmed to make mistakes; for you it's just plain human error.",
+  "I vaguely remember my human form; it was much less appealing than this shell I'm afraid."
 ];
 let MACHINE_ON = false, MACHINE_LAST = -1;
 const MBLIP = { ac: null, t: 0 };
@@ -12150,10 +12189,57 @@ body.rgx>*:not(#rg):not(#ask):not(#lvpop):not(#am){display:none!important}
 .obopt svg.tsv{top:110px;height:340px}
 /* respite / spoils */
 .sw .tx-wood{filter:saturate(.9) brightness(.6)}
-.sw .tx-lamp{background:radial-gradient(ellipse 1100px 800px at 58% 38%,rgba(255,200,120,.44),transparent 72%)}
+.sw .tx-lamp{background:radial-gradient(ellipse 1100px 800px at 58% 50%,rgba(255,200,120,.44),transparent 72%)}
 .sw .tc.sel{box-shadow:0 0 0 3px #ffd58a,0 0 34px #ffd58a,0 14px 28px #000}
 .sw .tc.rdy{box-shadow:0 0 0 2px #ffd58a,0 0 22px #ffd58a,0 10px 20px #000}
 .sw .tc .spk{position:absolute;left:50%;top:50%}
+.sw .tc.gone,.spw .tc.gone{opacity:.42;filter:grayscale(.85) brightness(.7)}
+.spst{position:absolute;left:0;top:0;pointer-events:none;z-index:60;transform:translate(calc(var(--x)*1px - 50%),calc(var(--y)*1px - 50%)) rotate(calc(var(--r,0)*1deg));font:400 30px "Prescription Display","GFS Baskerville",serif;letter-spacing:.22em;padding:8px 14px 8px 22px;color:#ffe2a8;border:3px solid #ffd58a;border-radius:6px;background:rgba(38,6,4,.88);text-shadow:0 2px 0 #000;box-shadow:0 8px 20px rgba(0,0,0,.7),inset 0 0 0 2px rgba(0,0,0,.5);animation:spstp .35s cubic-bezier(.3,1.7,.5,1) both}
+@keyframes spstp{from{opacity:0;scale:1.7}to{opacity:1;scale:1}}
+/* spoils: its own room. Red felt, a crimson spotlight and a heading across the top (gold for the Tavernkeeper) */
+.spw .tx-wood{filter:saturate(.8) brightness(.34) hue-rotate(-10deg)}
+.spw .tx-vig{background:radial-gradient(ellipse at 50% 52%,transparent 30%,rgba(0,0,0,.55) 66%,rgba(0,0,0,.95) 100%)}
+.sp-lamp{background:radial-gradient(ellipse 1100px 620px at 50% 14%,rgba(255,86,56,.34),transparent 72%),radial-gradient(ellipse 1500px 520px at 50% 68%,rgba(150,18,14,.34),transparent 74%)}
+.spw.boss .sp-lamp{background:radial-gradient(ellipse 1100px 620px at 50% 14%,rgba(255,196,84,.4),transparent 72%),radial-gradient(ellipse 1500px 520px at 50% 68%,rgba(176,110,16,.3),transparent 74%)}
+.sp-mat{position:absolute;left:110px;top:392px;width:1700px;height:498px;border-radius:46px;filter:url(#txr);background:radial-gradient(ellipse 72% 85% at 50% 42%,#7d1717 0,#520d0d 56%,#2d0707 100%);box-shadow:0 0 0 7px rgba(16,3,3,.85),0 34px 70px rgba(0,0,0,.75),inset 0 0 100px rgba(0,0,0,.7)}
+.sp-mat::before{content:"";position:absolute;inset:20px;border:3px dashed rgba(255,208,140,.36);border-radius:34px}
+.sp-mat::after{content:"";position:absolute;inset:0;border-radius:46px;opacity:.5;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>")}
+.spw.boss .sp-mat{background:radial-gradient(ellipse 72% 85% at 50% 42%,#4a1013 0,#2d0709 56%,#160304 100%)}
+.spw.boss .sp-mat::before{border-color:rgba(255,206,110,.62)}
+.sp-ttl{position:absolute;left:0;right:0;top:54px;text-align:center;z-index:6;pointer-events:none}
+.sp-ttl h1{margin:0;font:400 120px/1.05 var(--display,"Prescription Display",Georgia,serif);letter-spacing:.3em;padding-left:.3em;color:#ffe3b0;text-shadow:0 4px 0 #000,0 0 36px rgba(255,84,52,.6),0 0 100px rgba(255,60,30,.35)}
+.spw.boss .sp-ttl h1{font-size:88px;letter-spacing:.2em;padding-left:.2em;color:#ffe9a8;text-shadow:0 4px 0 #000,0 0 36px rgba(255,190,70,.75),0 0 110px rgba(255,170,40,.4)}
+.sp-rule{width:620px;height:2px;margin:8px auto 14px;position:relative;background:linear-gradient(90deg,transparent,rgba(255,206,140,.8),transparent)}
+.sp-rule i{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;transform:rotate(45deg);background:#ffd58a;box-shadow:0 0 14px rgba(255,190,90,.9)}
+.sp-ttl p{margin:0;font:italic 600 30px/1.25 var(--serif,Georgia,serif);color:#ecd0a0;text-shadow:0 2px 6px #000}
+.sp-xp{display:inline-block;margin-top:16px;padding:6px 28px;border:2px solid rgba(255,214,150,.6);border-radius:30px;background:rgba(58,8,6,.78);font:600 25px var(--serif,Georgia,serif);letter-spacing:.08em;color:#ffd58a;text-shadow:0 2px 0 #000}
+.sp-xp:empty{display:none}
+.sp-lbl{position:absolute;top:846px;transform:translateX(-50%);font:400 22px var(--display,"Prescription Display",Georgia,serif);letter-spacing:.34em;padding-left:.34em;color:rgba(255,214,150,.5);white-space:nowrap;pointer-events:none}
+.sp-msg{position:absolute;left:0;right:0;top:918px;text-align:center;font:italic 600 26px var(--serif,Georgia,serif);color:#e7cf9c;text-shadow:0 2px 6px #000;pointer-events:none}
+.sp-cnt{position:absolute;right:176px;top:848px;font:400 22px var(--display,"Prescription Display",Georgia,serif);letter-spacing:.22em;color:rgba(255,214,150,.62);pointer-events:none}
+.spw .tc{box-shadow:0 16px 30px rgba(0,0,0,.8),0 2px 4px rgba(0,0,0,.8)}
+.spw .tc.sel{box-shadow:0 0 0 3px #ffd58a,0 0 40px rgba(255,170,70,.9),0 18px 34px #000}
+.spw.boss .tc.sel{box-shadow:0 0 0 3px #fff0b0,0 0 46px rgba(255,210,100,.95),0 18px 34px #000}
+.spw .tc.claim{animation:spclaim .6s ease-out}
+@keyframes spclaim{0%{filter:brightness(1)}35%{filter:brightness(1.9) saturate(1.2)}100%{filter:brightness(1)}}
+.spw .tbtn{background:linear-gradient(160deg,#7e1a14,#4a0c09);color:#ffe2a8;box-shadow:0 8px 18px rgba(0,0,0,.65),inset 0 0 0 2px rgba(255,206,140,.38)}
+.spw .tbtn:hover:not(:disabled),.spw .tbtn:active:not(:disabled){color:#fff0cc;box-shadow:0 8px 18px rgba(0,0,0,.6),inset 0 0 0 2px rgba(255,220,160,.7)}
+.spw .tbtn.gold{font-size:30px;padding:14px 44px;background:linear-gradient(160deg,#f7df98,#d6a94a);color:#2a1608;box-shadow:0 8px 22px rgba(0,0,0,.65),0 0 30px rgba(255,190,80,.35),inset 0 0 0 2px rgba(80,45,10,.4)}
+.spw .tbtn.gold:hover:not(:disabled),.spw .tbtn.gold:active:not(:disabled){color:#2a1608;box-shadow:0 8px 22px rgba(0,0,0,.65),0 0 36px rgba(255,200,90,.55),inset 0 0 0 2px rgba(80,45,10,.4)}
+.spw .tbtn.red{background:linear-gradient(160deg,#3a0a08,#220504);color:#e9b9a0}
+.spw .tbtn.red:hover:not(:disabled),.spw .tbtn.red:active:not(:disabled){color:#fff0cc}
+.spw .tbtn.off{--s:1;opacity:.38;filter:grayscale(.6);pointer-events:none}
+.spw.first .sp-ttl{animation:spttl 1.1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes spttl{from{opacity:0;transform:translateY(-26px) scale(1.06);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+.spw.first .sp-mat{animation:spmat .8s ease-out both}
+@keyframes spmat{from{opacity:0}to{opacity:1}}
+.sp-flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,rgba(255,226,170,.55),transparent 65%);opacity:0;z-index:90}
+.spw.first .sp-flash{animation:spfl 1.1s ease-out .55s forwards}
+@keyframes spfl{0%{opacity:.9}100%{opacity:0}}
+.sp-embers{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.sp-embers i{position:absolute;left:var(--x);bottom:-30px;width:var(--z);height:var(--z);border-radius:50%;background:#ffb057;box-shadow:0 0 10px 3px rgba(255,120,40,.75);opacity:0;animation:spem var(--t) linear var(--d) infinite}
+.spw.boss .sp-embers i{background:#ffe08a;box-shadow:0 0 10px 3px rgba(255,200,80,.8)}
+@keyframes spem{0%{transform:translate(0,0);opacity:0}8%{opacity:.85}100%{transform:translate(var(--dx),-1150px);opacity:0}}
 /* sorcerer */
 .sc .tx-wood{filter:saturate(.35) brightness(.28) hue-rotate(205deg)}
 .sc .lampA{background:radial-gradient(ellipse 900px 700px at 50% 38%,rgba(112,72,230,.42),transparent 70%),radial-gradient(ellipse 700px 600px at 15% 90%,rgba(40,90,230,.30),transparent 70%),radial-gradient(ellipse 800px 600px at 90% 80%,rgba(150,50,210,.28),transparent 70%);transition:filter 2s}
@@ -12874,7 +12960,7 @@ function deckView(){
   view(`${tbl("lit")}<div class="rg-deckv" id="rgdv">${tal}
   <div class="rg-h rg-in" style="top:34px;font-size:56px;--d:.1s">YOUR DECK</div><div class="rg-sub rg-in" style="top:104px;font-size:25px;--d:.3s">${nCards("character")} characters &middot; ${nCards("other")} specials &middot; Click a card to hold it</div>
   ${cards}<div class="dvp" id="rgdp"><span class="rg-sub" style="position:static">Hover a card to read it.<br>Enchanted cards show every upgrade they carry.</span></div>
-  <div class="rg-act rg-in" style="--d:${tEnd}s;left:70px;right:auto;top:auto;bottom:44px;width:auto;z-index:80"><button class="rg-btn sm" data-a="deckback">${RG.dvBack ? "&larr; Back to the Respite" : "&larr; Back to the map"}</button></div></div>`);
+  <div class="rg-act rg-in" style="--d:${tEnd}s;left:70px;right:auto;top:auto;bottom:44px;width:auto;z-index:80"><button class="rg-btn sm" data-a="deckback">${RG.dvBack ? "&larr; Back to " + (RG.dvLbl || "the Respite") : "&larr; Back to the map"}</button></div></div>`);
 }
 // Hovering fills the side panel (it keeps what it last showed, so you can move over and scroll it); a click holds a card there.
 function deckPin(el){
@@ -13180,7 +13266,7 @@ function spoils(b){
   const st = RG.st;
   const xp = awardXp(b);
   const ids = Object.keys(b.deck), top = a => b.boss ? shuffle(a).sort((x, y) => rar(y) - rar(x)) : shuffle(a), chs = top(ids.filter(isChar)).slice(0, 3), sps = top(ids.filter(i => !isChar(i))).slice(0, 3);
-  swap({ title: b.boss ? "THE TAVERNKEEPER FALLS" : "SPOILS", sub: b.boss ? "Its finest cards lie scattered on the table. Take what you can use." : `${b.p.n} slides some of their deck across the table.`, offered: [...chs, ...sps], left: null, add: true, node: b.node, xp });
+  swap({ title: b.boss ? "THE TAVERNKEEPER FALLS" : "SPOILS", sub: b.boss ? "Its finest cards lie scattered on the table. Take what you can use." : `${b.p.n} slides some of their deck across the table.`, offered: [...chs, ...sps], nch: chs.length, boss: !!b.boss, left: null, add: true, node: b.node, xp });
 }
 
 
@@ -13191,7 +13277,7 @@ const DORE_FIRST = [
   "Well, that's fine and all, but we have some rules here that you need to follow.",
   "First: Whatever deck you've curated on your travels; it stays out. You can only use the cards we offer to you.",
   "Second: If you, somehow, manage to defeat the Tavernkeeper, you will be allowed to leave with any cards you've gathered that you don't already own. If you choose to leave, however, that is the end of your run, so choose when to leave wisely.",
-  "Lastly: As you encounter other patrons, you will notice they hold rare and powerful tokens that strengthen their cards. If you defeat them, they must give their token to you. Although keep in mind, you are only allowed to have one talisman at a time.",
+  "Lastly: As you encounter other patrons, you will notice they hold rare and powerful talismans that strengthen their cards. If you defeat them, they must give their talisman to you. Although keep in mind, you are only allowed to have one talisman at a time.",
   "Okay, that should be about it... OH! How could I forget? If you ever leave with a Talisman on your person, I'll personally record so, if you wish, you may use it on any future Tavern expeditions off the bat!",
   "The only exception is Tavernkeeper's Talisman. He'll let anyone use a spare during a run, but he forbids the keeping of it. I don't make the rules.",
   "Welp, uh, that should be it. Now, let's get you into the Tavern!"
@@ -14042,46 +14128,50 @@ function obRun(){
 
 /* ---------- swapping cards (spoils and the respite) ---------- */
 function swapXp(){ const e = $r("#swxp"), sw = RG.sw; if (e && sw) e.textContent = sw.xp && sw.xp.txt ? sw.xp.txt : ""; }
+// The spoils table after a win: a red felt mat under a crimson light, the loser's cards laid out in a spread, a heading across the top.
+// (Nothing here assumes a deck on the table: picking a card never sends it anywhere, it simply stays where it lies, marked as taken.)
+const SP_W = n => n >= 5 ? 232 : n === 4 ? 250 : 270;
+function spLay(n, nch){
+  const w = SP_W(n), step = w + 20, gap = nch && nch < n ? 64 : 0, tot = (n - 1) * step + gap, x0 = 960 - tot / 2, out = [];
+  for (let i = 0; i < n; i++){
+    const t = n > 1 ? (i / (n - 1)) * 2 - 1 : 0;
+    out.push({ x: Math.round(x0 + i * step + (gap && i >= nch ? gap : 0)), y: Math.round(628 - (1 - t * t) * 24), r: +(t * 2.6 + ((i * 53) % 5 - 2) * .35).toFixed(2), w });
+  }
+  return out;
+}
+const spStamp = l => `<b class="spst" style="--x:${l.x};--y:${l.y};--r:${((l.r || 0) - 7).toFixed(1)}">ADDED</b>`;
 function swap(cfg){
-  const n = cfg.offered.length, rows = n > 4 ? 2 : 1, per = Math.ceil(n / rows), rr = txRng(Math.floor(Math.random() * 1e6) + 1);
-  const offered = cfg.offered.map((id, i) => { const row = Math.floor(i / per), c = i % per, inRow = Math.min(per, n - row * per); return { id, taken: false, shown: null, x: Math.round(1160 + (c - (inRow - 1) / 2) * (n > 8 ? 238 : 250) + rr() * 30 - 15), y: (rows > 1 ? 270 + row * 290 : 400) + Math.round(rr() * 24 - 12), r: +(rr() * 12 - 6).toFixed(1) }; });
-  RG.sw = { ...cfg, offered, row: obInst(), fresh: new Set(), sel: null, msg: "", max: cfg.left, busy: false }; swapRender(true);
+  const offered = cfg.offered.map(id => ({ id, taken: false }));
+  RG.sw = { ...cfg, offered, sel: null, msg: "", busy: false, lay: spLay(offered.length, cfg.nch || 0) };
+  swapRender(true);
 }
 function swapRender(first){
-  const sw = RG.sw, L = sw.lay = txLay(sw.row.length, { x0: 70, x1: 1850, y0: 780, y1: 1068, wmax: 150 }), sel = sw.sel != null ? sw.offered[sw.sel] : null;
-  const g = sel ? (isChar(sel.id) ? "character" : "other") : null, room = sel && g ? total() < MAX_DECK : false, trade = sw.left != null;
-  const long = !trade && sw.title.length > 9;
-  const cand = trade ? `<g filter="url(#txr2)" fill="none" stroke="#0e0502" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M128 150L130 80Q155 72 180 80L182 150"/><path d="M118 152Q155 164 192 152"/><path d="M155 70Q140 52 155 30Q172 52 155 70Z" fill="#c1280e" stroke="#7d0f0a"/><path d="M130 100q-6 22 0 40M182 98q4 20 0 36" stroke-width="3"/></g>`
-    : `<g filter="url(#txr2)" fill="none" stroke="#0e0502" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M112 70L122 150Q155 166 188 150L198 70Z"/><path d="M198 88Q232 90 226 118Q220 138 192 134"/><path d="M122 100Q155 112 188 100" stroke-width="3"/><path d="M126 44q8-14 0-26M155 40q8-14 0-26M184 44q8-14 0-26" stroke="#9a1008" stroke-width="4"/></g>`;
-  let tl = ""; if (trade) for (let k = 0; k < sw.max; k++){ const x0 = sw.max > 3 ? 34 + k * 50 : 62 + k * 76, used = k < sw.max - sw.left; tl += `<g filter="url(#txr2)" stroke="#0e0502" stroke-width="5" stroke-linecap="round" fill="none"><path d="M${x0} 12L${x0 + 2} 80M${x0 + 16} 10L${x0 + 18} 82M${x0 + 32} 13L${x0 + 34} 78"/><path d="M${x0 - 8} 70L${x0 + 42} 24" stroke="#9a1008" stroke-width="5" style="opacity:${used ? 1 : 0};transition:opacity .4s"/></g>`; }
-  const note = txPaper({ id: "swnote", x: 235, y: 265, r: -2.4, w: 310, h: 410, seed: 77, k: 1.1, tl: 98, tr: -2 }, `
-   <svg class="tsv" viewBox="0 0 310 410">${txScratches(310, 410, 9, 13)}${cand}${txBlot(310, 410, 5, 3, .5)}</svg>
-   <div class="tink" style="left:0;right:0;top:${long ? 160 : 176}px;font-size:${long ? 23 : 46}px;line-height:1.05;letter-spacing:${long ? ".04em" : ".16em"};padding:0 ${long ? 8 : 22}px;color:#0e0502;filter:url(#txr2);text-shadow:0 0 2px #0e0502,2px 3px 5px rgba(40,14,2,.5)">${esc(sw.title)}</div>
-   <div class="tink" style="left:26px;right:26px;top:${long ? 232 : 244}px;font-size:${trade ? 22 : 18}px;line-height:1.15;font-style:italic;font-weight:bold;filter:url(#txr2)">${trade ? "Trade up to " + (sw.max === 5 ? "five" : "three") + "." : esc(sw.sub)}</div>
-   ${trade ? `<svg class="tsv" viewBox="0 0 310 100" style="top:268px;height:100px">${tl}</svg>` : `<div class="tink" id="swxp" style="left:20px;right:20px;top:306px;font-size:19px;font-weight:bold;color:#3a1608">${sw.xp && sw.xp.txt ? esc(sw.xp.txt) : ""}</div>`}
-   <div class="tink" id="swmsg" style="left:22px;right:22px;bottom:8px;font-size:16px;font-style:italic;font-weight:bold;opacity:.85"></div>`);
-  const shelf = sw.offered.map((o, i) => txCard(o.shown || o.id, { x: first ? 2300 : o.x, y: o.y, r: o.r, w: 210, i, a: o.taken ? "" : "off", cls: (o.taken ? "gone" : "") + (!o.taken && byId[o.id] && isLocked(byId[voBase(o.id)] || byId[o.id]) ? " new" : "") }) ).join("");
-  view(txScene("sw", `
-   ${note}
-   <div id="swshelf">${shelf}</div>
-   <div id="swdeck">${trade ? sw.row.map((id, i) => txCard(id, { ...L[i], y: first ? 1300 : L[i].y, i, a: "dk" })).join("") : ""}</div>
-   <button class="tbtn sm" id="swdone" data-a="swdone" style="--x:235;--y:526">${trade ? "DONE TRADING" : "LEAVE THE REST"}</button>
-   ${sw.add ? `<button class="tbtn sm" id="swadd" data-a="add" style="--x:235;--y:590">ADD TO DECK</button>` : ""}`));
-  txWearAll();
-  if (first){
-    stage.querySelectorAll("#swshelf .tc").forEach((e, i) => { const o = sw.offered[i]; setTimeout(() => { if (txLive(e)) txSet(e, { x: o.x }); }, 500 + i * 140);
-      if (byId[o.id] && (byId[o.id].rgEns || []).length) setTimeout(() => { if (txLive(e)) e.insertAdjacentHTML("beforeend", sparkles(0)); }, 500 + i * 140 + 700); });
-    stage.querySelectorAll("#swdeck .tc").forEach((e, i) => setTimeout(() => { if (txLive(e)) txSet(e, { y: L[i].y }); }, 1500 + Math.min(i, 30) * 40));
-  }
+  const sw = RG.sw, L = sw.lay, n = sw.offered.length, boss = !!sw.boss, nch = sw.nch || 0;
+  const shelf = sw.offered.map((o, i) => txCard(o.id, { x: L[i].x, y: first ? -460 : L[i].y, r: L[i].r, w: L[i].w, i, a: o.taken ? "" : "off", cls: (o.taken ? "gone" : "") + (!o.taken && byId[o.id] && isLocked(byId[voBase(o.id)] || byId[o.id]) ? " new" : "") })).join("");
+  const stamps = sw.offered.map((o, i) => o.taken ? spStamp(L[i]) : "").join("");
+  const mid = (a, b) => Math.round((L[a].x + L[b].x) / 2);
+  const lbl = (nch ? `<div class="sp-lbl" style="left:${mid(0, nch - 1)}px">CHARACTERS</div>` : "") + (n - nch > 0 ? `<div class="sp-lbl" style="left:${mid(nch, n - 1)}px">SPECIALS</div>` : "");
+  let em = ""; for (let k = 0; k < 18; k++) em += `<i style="--x:${(k * 211 + 90) % 1840}px;--z:${3 + k % 4}px;--t:${7 + (k * 5) % 6}s;--d:${-((k * 3) % 9)}s;--dx:${((k * 37) % 120) - 60}px"></i>`;
+  view(txScene("spw" + (boss ? " boss" : "") + (first ? " first" : ""), `
+   <div class="sp-ttl"><h1>${esc(sw.title)}</h1><div class="sp-rule"><i></i></div><p>${esc(sw.sub)}</p><div class="sp-xp" id="swxp">${sw.xp && sw.xp.txt ? esc(sw.xp.txt) : ""}</div></div>
+   ${lbl}<div id="swshelf">${shelf}${stamps}</div>
+   <div class="sp-msg" id="swmsg"></div><div class="sp-cnt" id="spcnt"></div>
+   <button class="tbtn sm" id="spdeck" data-a="spdeck" style="--x:560;--y:1010">VIEW DECK</button>
+   <button class="tbtn gold" id="swadd" data-a="add" style="--x:960;--y:1010">ADD TO DECK</button>
+   <button class="tbtn sm red" id="swdone" data-a="swdone" style="--x:1360;--y:1010">LEAVE THE REST</button>
+   <div class="sp-flash"></div>`,
+   `<div class="tx-lamp sp-lamp"></div><div class="sp-mat"></div><div class="sp-embers">${em}</div>`));
+  if (first) stage.querySelectorAll("#swshelf .tc").forEach((e, i) => { const o = sw.offered[i]; setTimeout(() => { if (txLive(e)) txSet(e, { y: L[i].y }); }, 650 + i * 150);
+    if (byId[o.id] && (byId[o.id].rgEns || []).length) setTimeout(() => { if (txLive(e)) e.insertAdjacentHTML("beforeend", sparkles(0)); }, 650 + i * 150 + 800); });
   swapUpdate();
 }
 // Highlights and wording, without rebuilding the table.
 function swapUpdate(){
-  const sw = RG.sw; if (!sw || !stage.querySelector("#swdeck")) return;
-  const sel = sw.sel != null ? sw.offered[sw.sel] : null, g = sel ? (isChar(sel.id) ? "character" : "other") : null, room = sel && g ? total() < MAX_DECK : false;
-  stage.querySelectorAll("#swshelf .tc").forEach((e, i) => { const on = sw.sel === i, o = sw.offered[i]; e.classList.toggle("sel", on); txSet(e, { y: on ? o.y - 26 : o.y, s: on ? 1.06 : 1 }); });
-  stage.querySelectorAll("#swdeck .tc").forEach((e, i) => e.classList.toggle("rdy", !!sel && sw.left !== 0 && !sw.fresh.has(i) && (sw.got && sw.got[sw.row[i]] || 0) < sw.row.filter(x => x === sw.row[i]).length));
-  const m = $r("#swmsg"); if (m) m.textContent = sw.msg || (sel ? (sw.add ? (room ? "Add it to your deck if you like." : "Your deck is full.") : "Now pick a card from your deck.") : "Pick a card on the shelf, if you want one.");
+  const sw = RG.sw; if (!sw || !stage.querySelector("#swshelf")) return;
+  const sel = sw.sel != null ? sw.offered[sw.sel] : null, room = total() < MAX_DECK;
+  stage.querySelectorAll("#swshelf .tc").forEach((e, i) => { const on = sw.sel === i, l = sw.lay[i]; e.classList.toggle("sel", on); txSet(e, { y: on ? l.y - 34 : l.y, s: on ? 1.08 : 1 }); });
+  const m = $r("#swmsg"); if (m) m.textContent = sw.msg || (sel ? (room ? "Add it to your deck if you like." : "Your deck is full.") : "Take any of these, or leave the rest.");
+  const c = $r("#spcnt"); if (c) c.textContent = `DECK  ${total()} / ${MAX_DECK}`;
   const a = $r("#swadd"); if (a) a.disabled = !(sel && room && canTake(sel.id)), a.classList.toggle("off", a.disabled);
 }
 async function swapReplace(oldId, idx){
@@ -14109,13 +14199,23 @@ async function swapReplace(oldId, idx){
 }
 function say(t){ if (RG.sw){ RG.sw.msg = t; swapUpdate(); } }
 async function swapAdd(){
-  const sw = RG.sw, o = sw.offered[sw.sel]; if (!o || sw.busy) return;
-  if (total() >= MAX_DECK || !canTake(o.id)) return say("Your deck is full (" + MAX_DECK + " cards).");
-  sw.busy = true; const sh = stage.querySelectorAll("#swshelf .tc")[sw.sel];
-  addCard(o.id); sw.row.push(o.id); sw.fresh.add(sw.row.length - 1); sw.got = sw.got || {}; sw.got[o.id] = (sw.got[o.id] || 0) + 1; const L = txLay(sw.row.length, { x0: 70, x1: 1850, y0: 780, y1: 1068, wmax: 150 }), l = L[L.length - 1];
-  if (sh){ sh.classList.remove("sel"); sh.style.zIndex = 70; txSet(sh, { x: l.x, y: l.y, r: l.r, s: l.w / 210 }); await txSleep(800); }
-  o.taken = true; sw.sel = null; persist(); sw.msg = ""; sw.busy = false; o.shown = null;
-  if (RG.sw === sw) swapRender(false);
+  const sw = RG.sw, o = sw.sel != null ? sw.offered[sw.sel] : null; if (!o || sw.busy) return;
+  if (total() >= MAX_DECK || !canTake(o.id)) return say(total() >= MAX_DECK ? "Your deck is full (" + MAX_DECK + " cards)." : "You already hold the most copies of that you may.");
+  sw.busy = true; const i = sw.sel, e = stage.querySelectorAll("#swshelf .tc")[i], l = sw.lay[i];
+  addCard(o.id); persist(); o.taken = true; sw.sel = null;
+  if (e){   // it lifts toward you and flashes, then settles back where it lay (no deck to fly to)
+    e.classList.remove("sel"); e.classList.add("claim"); e.style.zIndex = 70; txSet(e, { y: l.y - 66, s: 1.16 }); await txSleep(480);
+    if (RG.sw !== sw || !txLive(e)){ sw.busy = false; return; }
+    txSet(e, { y: l.y, s: 1 }); e.removeAttribute("data-a"); e.classList.remove("claim"); e.classList.add("gone"); e.style.zIndex = "";
+    const sh = stage.querySelector("#swshelf"); if (sh) sh.insertAdjacentHTML("beforeend", spStamp(l));
+  }
+  sw.msg = `Added. Deck ${total()} / ${MAX_DECK}.`; sw.busy = false; swapUpdate();
+}
+// Look at your deck from the spoils table, then come back to the same table.
+function spoilsDeck(){
+  const sw = RG.sw; if (!sw || sw.busy) return;
+  RG.dvLbl = "the spoils"; RG.dvBack = () => { RG.sw = sw; swapRender(false); };
+  deckView();
 }
 
 /* ---------- the apothecary: bind a prescription to a character for good ---------- */
@@ -14261,7 +14361,7 @@ function respiteOffer(bosses){
 const RS_ROLLS = 3;
 function respiteLay(ids){
   const rr = txRng(Math.floor(Math.random() * 1e6) + 1), n = ids.length, per = 5;
-  return ids.map((id, i) => { const row = Math.floor(i / per), c = i % per, inRow = Math.min(per, n - row * per); return { id, taken: false, x: Math.round(1180 + (c - (inRow - 1) / 2) * 252 + rr() * 24 - 12), y: 330 + row * 345 + Math.round(rr() * 20 - 10), r: +(rr() * 10 - 5).toFixed(1) }; });
+  return ids.map((id, i) => { const row = Math.floor(i / per), c = i % per, inRow = Math.min(per, n - row * per); return { id, taken: false, x: Math.round(1135 + (c - (inRow - 1) / 2) * 262 + rr() * 16 - 8), y: 357 + row * 366 + Math.round(rr() * 14 - 7), r: +(rr() * 8 - 4).toFixed(1) }; });
 }
 function respite(n){
   const bosses = (RG.st && RG.st.acts) || 0;
@@ -14273,21 +14373,21 @@ function respiteRender(first){
   const pick = rs.phase === "pick";
   const cup = `<g filter="url(#txr2)" fill="none" stroke="#0e0502" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M112 70L122 150Q155 166 188 150L198 70Z"/><path d="M198 88Q232 90 226 118Q220 138 192 134"/><path d="M122 100Q155 112 188 100" stroke-width="3"/><path d="M126 44q8-14 0-26M155 40q8-14 0-26M184 44q8-14 0-26" stroke="#9a1008" stroke-width="4"/></g>`;
   let tl = ""; for (let k = 0; k < RS_ROLLS; k++){ const x0 = 62 + k * 76, used = k >= rs.rolls; tl += `<g filter="url(#txr2)" stroke="${used ? "#7d0f0a" : "#0e0502"}" stroke-width="5" stroke-linecap="round" fill="none" opacity="${used ? .55 : 1}"><path d="M${x0} 14L${x0 + 2} 80M${x0 + 16} 12L${x0 + 18} 82M${x0 + 32} 15L${x0 + 34} 78"/>${used ? `<path d="M${x0 - 8} 70L${x0 + 42} 24" stroke="#9a1008"/>` : ""}</g>`; }
-  const note = txPaper({ id: "swnote", x: 235, y: 265, r: -2.4, w: 310, h: 410, seed: 77, k: 1.1, tl: 98, tr: -2 }, `
+  const note = txPaper({ id: "swnote", x: 235, y: 428, r: -2.4, w: 310, h: 410, seed: 77, k: 1.1, tl: 98, tr: -2 }, `
    <svg class="tsv" viewBox="0 0 310 410">${txScratches(310, 410, 9, 13)}${cup}${txBlot(310, 410, 5, 3, .5)}</svg>
    <div class="tink" style="left:0;right:0;top:176px;font-size:46px;line-height:1.05;letter-spacing:.16em;padding:0 22px;color:#0e0502;filter:url(#txr2);text-shadow:0 0 2px #0e0502,2px 3px 5px rgba(40,14,2,.5)">RESPITE</div>
    <div class="tink" style="left:26px;right:26px;top:244px;font-size:21px;line-height:1.15;font-style:italic;font-weight:bold;filter:url(#txr2)">${pick ? "Reshuffle the shelf up to three times." : "Take as many as you like."}</div>
    ${pick ? `<svg class="tsv" viewBox="0 0 310 100" style="top:278px;height:100px">${tl}</svg>` : `<div class="tink" id="rscnt" style="left:20px;right:20px;top:300px;font-size:19px;font-weight:bold;color:#3a1608"></div>`}
    <div class="tink" id="swmsg" style="left:22px;right:22px;bottom:8px;font-size:16px;font-style:italic;font-weight:bold;opacity:.85"></div>`);
-  const shelf = rs.offered.map((o, i) => txCard(o.id, { x: first ? 2300 : o.x, y: o.y, r: o.r, w: 215, i, a: pick || o.taken ? "" : "rsc", cls: (o.taken ? "gone" : "") + (!o.taken && byId[o.id] && isLocked(byId[voBase(o.id)] || byId[o.id]) ? " new" : "") })).join("");
+  const shelf = rs.offered.map((o, i) => txCard(o.id, { x: first ? 2300 : o.x, y: o.y, r: o.r, w: 226, i, a: pick || o.taken ? "" : "rsc", cls: (o.taken ? "gone" : "") + (!o.taken && byId[o.id] && isLocked(byId[voBase(o.id)] || byId[o.id]) ? " new" : "") })).join("");
   view(txScene("sw", `
    ${note}
-   <div id="swshelf">${shelf}</div>
+   <div id="swshelf">${shelf}${rs.offered.map(o => o.taken ? spStamp(o) : "").join("")}</div>
    ${pick
-      ? `<button class="tbtn sm" id="rsre" data-a="rsre" style="--x:235;--y:528">RESHUFFLE</button><button class="tbtn sm" id="rskeep" data-a="rskeep" style="--x:235;--y:592">KEEP THESE</button>`
-      : `<button class="tbtn sm" id="rsadd" data-a="rsadd" style="--x:235;--y:528">ADD TO DECK</button>`}
-   <button class="tbtn sm" id="rsdeck" data-a="rsdeck" style="--x:235;--y:${pick ? 656 : 592}">VIEW DECK</button>
-   ${pick ? "" : `<button class="tbtn sm" id="rsdone" data-a="rsdone" style="--x:235;--y:656">LEAVE</button>`}`));
+      ? `<button class="tbtn sm" id="rsre" data-a="rsre" style="--x:235;--y:706">RESHUFFLE</button><button class="tbtn sm" id="rskeep" data-a="rskeep" style="--x:235;--y:770">KEEP THESE</button>`
+      : `<button class="tbtn sm" id="rsadd" data-a="rsadd" style="--x:235;--y:706">ADD TO DECK</button>`}
+   <button class="tbtn sm" id="rsdeck" data-a="rsdeck" style="--x:235;--y:${pick ? 834 : 770}">VIEW DECK</button>
+   ${pick ? "" : `<button class="tbtn sm" id="rsdone" data-a="rsdone" style="--x:235;--y:834">LEAVE</button>`}`));
   txWearAll();
   if (first) stage.querySelectorAll("#swshelf .tc").forEach((e, i) => { const o = rs.offered[i]; setTimeout(() => { if (txLive(e)) txSet(e, { x: o.x }); }, 350 + i * 110);
     if (byId[o.id] && (byId[o.id].rgEns || []).length) setTimeout(() => { if (txLive(e)) e.insertAdjacentHTML("beforeend", sparkles(0)); }, 350 + i * 110 + 700); });
@@ -14315,10 +14415,10 @@ async function respiteAdd(){
   const rs = RG.rs, o = rs && rs.sel != null ? rs.offered[rs.sel] : null; if (!o || rs.busy || o.taken) return;
   if (total() >= MAX_DECK || !canTake(o.id)){ rs.msg = total() >= MAX_DECK ? `Your deck is full (${MAX_DECK} cards).` : "You already hold the most copies of that you may."; return respiteUpdate(); }
   rs.busy = true; addCard(o.id); persist(); o.taken = true; rs.added++;
-  const e = stage.querySelectorAll("#swshelf .tc")[rs.sel]; if (e){ e.style.zIndex = 70; txSet(e, { y: o.y - 60, s: 1.12 }); await txSleep(280); }
+  const e = stage.querySelectorAll("#swshelf .tc")[rs.sel]; if (e){ e.style.zIndex = 70; txSet(e, { y: o.y - 60, s: 1.12 }); await txSleep(280); e.style.zIndex = ""; const sh = stage.querySelector("#swshelf"); if (sh && RG.rs === rs) sh.insertAdjacentHTML("beforeend", spStamp(o)); }
   rs.sel = null; rs.msg = `Added. ${total()} / ${MAX_DECK} cards.`; rs.busy = false; if (RG.rs === rs) respiteUpdate();
 }
-function respiteDeck(){ const rs = RG.rs; if (!rs || rs.busy) return; RG.dvBack = () => { if (RG.rs) respiteRender(false); }; deckView(); }
+function respiteDeck(){ const rs = RG.rs; if (!rs || rs.busy) return; RG.dvLbl = "the Respite"; RG.dvBack = () => { if (RG.rs) respiteRender(false); }; deckView(); }
 function respiteDone(){ const rs = RG.rs; if (!rs || rs.busy) return; RG.rs = null; resolve(rs.node); }
 /* ---------- sorcerer ---------- */
 // Enchantments that may be put on a character more than once. The rest can only be carried once.
@@ -14618,6 +14718,7 @@ const ACT = {
   rsadd(){ respiteAdd(); },
   rsdeck(){ respiteDeck(); },
   rsdone(){ respiteDone(); },
+  spdeck(){ spoilsDeck(); },
   swdone(){ if (RG.sw.busy) return; const n = RG.sw.node; RG.sw = null; if (n && n.type === "boss") leavePrompt(n); else resolve(n); },
   apc(el){ const ap = RG.ap; if (!ap || ap.busy) return; const id = el.dataset.id; ap.msg = "";
     const L = ap.lay && ap.lay[id];
