@@ -685,7 +685,7 @@ button.big{font-size:18px;padding:16px 34px}
 .bnum.cd{font-size:15px;color:#d9a8ff;text-shadow:0 1px 0 #2a0b40;background:rgba(30,10,45,.75);border-radius:6px;padding:3px 7px}
 .bnum.pt{font-size:17px;color:#ffd36a;text-shadow:0 1px 0 #3a2a05;background:rgba(40,28,6,.8);border-radius:6px;padding:3px 8px}
 .bring{position:fixed;z-index:10052;pointer-events:none;border-radius:50%;border:4px solid rgba(255,225,130,.95);box-shadow:0 0 18px rgba(255,200,80,.8)}
-.slot.ko .c{filter:grayscale(1) brightness(.55)}
+.slot.ko .c,.bfly.ko{filter:grayscale(1) brightness(.55)}
 .slot.btg .c.main{box-shadow:0 0 0 3px #ffd36a,0 0 20px rgba(255,211,106,.85);animation:btgp .7s ease-in-out infinite alternate}
 .oppfield.btg,.table.btg{outline:3px dashed #ffd36a;outline-offset:4px;border-radius:10px}
 @keyframes btgp{from{filter:brightness(1)}to{filter:brightness(1.25)}}
@@ -2276,6 +2276,7 @@ body.cldrag .tplane .c.main,body.cldrag .tplane .eslot,body.cldrag .piles,body.c
 body.cldrag .slot.clA .c.main{filter:brightness(.38) saturate(.3)}
 body.cldrag .slot.clA.clCan .c.main{filter:brightness(.85) saturate(.8)}
 body.cldrag .slot.clA.clHot .c.main,body.cldrag .slot.clLifted .c.main{filter:none!important}
+body.cldrag .slot.clDead .c.main,body.cldrag .slot.clA.clHot.clDead .c.main,body.cldrag .slot.clLifted.clDead .c.main{filter:grayscale(1) brightness(.55) contrast(1.1)!important}
 body.cldrag .slot.clBl .c.main{filter:grayscale(1) brightness(.5)!important;outline-color:#555!important;box-shadow:none!important;animation:none!important}
 body.cldrag .slot.clUsed .c.main{filter:grayscale(1) brightness(.5);animation:none!important}
 body.cldrag main{z-index:9000}
@@ -4851,7 +4852,10 @@ function stHTML(id, zone, ent, force){
     const pr = byId[String(id).split("__")[0]] || c, pa = +pr.attack || 0, ph = +pr.health || 0;
     let a, h, mode = null;
     if (ent){ const o = effOf(liveD[ent.uid] !== undefined ? Object.assign({}, ent, { dmg: liveD[ent.uid] }) : ent); a = o.attack; h = o.health; mode = force !== undefined ? (force === "norm" ? null : force) : stModeOf(ent, zone === "opp" ? "opp" : "me"); const w = mode && (o.when || []).find(x => x.key === mode); if (w){ a = w.attack; h = w.health; } else mode = null; }
-    else { a = +c.attack || 0; h = +c.health || 0; }
+    else {
+      a = +c.attack || 0; h = +c.health || 0;
+      if (zone !== "hand"){ try { const o = effOf({ id, uid: "__v", dmg: 0, inf: [], att: [], cond: [], fz: [], imm: [] }); if (o){ a = o.attack; h = o.health; } } catch (_) {} }   // same numbers as the card sheet: Bloodlust / Toxic count
+    }
     a = Math.max(0, a); h = Math.max(0, h);
     // Only pop when the shown value really changes (stats changed, or a clash switched the mode): a plain re-render must stay still.
     let el = 99999;
@@ -5730,7 +5734,7 @@ function playBattle(evs, flip, endFn){
     const hold = 280 + Math.min(450, ((s.toB || 0) + (s.toA || 0)) * 30) + s.lines.length * 90;
     await sleep(hold);
     // return
-    if (s.dead.includes(s.a)){ KOSEEN.add(s.a); px.m.closest(".slot").classList.add("ko"); await ani(px.p, [{ opacity: 1 }, { opacity: 0 }], { duration: 260 }); }
+    if (s.dead.includes(s.a)){ KOSEEN.add(s.a); px.p.classList.add("ko"); px.m.closest(".slot").classList.add("ko"); await ani(px.p, [{ opacity: 1 }, { opacity: 0 }], { duration: 260 }); }
     else await ani(px.p, [{ transform: px.p.getAnimations && px.p.getAnimations().length ? getComputedStyle(px.p).transform : "none" }, { transform: "translate(0,0) rotate(0deg) scale(1)" }], { duration: 220, easing: "ease-in-out" });
     tgEls.forEach(el => el.classList.remove("btg"));
     px.m.style.opacity = ""; px.p.remove();
@@ -11761,10 +11765,14 @@ try { if (document.fonts) document.fonts.ready.then(() => { try { fitReset(); fi
 @keyframes apvg{from{opacity:0}to{opacity:1}}
 .apfloat{filter:drop-shadow(0 0 28px rgba(120,190,255,.55));pointer-events:none}
 .apq{position:absolute;left:560px;top:668px;width:800px;padding:22px 30px 20px;text-align:center;z-index:62;font-size:36px;letter-spacing:.04em;color:#f6e4b8;background:linear-gradient(180deg,rgba(30,18,10,.96),rgba(14,8,4,.97));border:2px solid #b88a42;box-shadow:0 0 0 5px rgba(0,0,0,.45),0 0 0 6px rgba(184,138,66,.4),0 16px 36px rgba(0,0,0,.8);animation:apvg .8s ease-out .35s backwards;transition:opacity .5s}
+.apq small{display:block;margin-top:10px;font-size:24px;font-weight:700;letter-spacing:.06em;color:#ff4a38;text-shadow:0 2px 0 #000}
 .apq i{display:block;font-style:normal;font-size:20px;letter-spacing:.3em;text-transform:uppercase;color:#8fbfff;margin-bottom:8px}
 .apyes,.apno{z-index:62;animation:apvg .8s ease-out .6s backwards;transition:opacity .5s,transform .45s cubic-bezier(.3,1.6,.5,1),filter .3s}
 .apsh{position:absolute;left:520px;top:632px;width:880px;padding:12px 22px 14px;z-index:6;color:#f1dfb8;background:linear-gradient(180deg,rgba(32,20,11,.94),rgba(14,9,5,.96));border:2px solid #b88a42;box-shadow:0 0 0 5px rgba(0,0,0,.4),0 0 0 6px rgba(184,138,66,.35),0 14px 30px rgba(0,0,0,.7);animation:apvg .5s ease-out}
 .apsh.in{animation:apvg 1s ease-out}
+.apsh .apbc{display:flex;align-items:center;justify-content:center;gap:18px;width:max-content;max-width:100%;margin:0 auto 10px;padding:7px 30px;border:4px solid #e4281c;border-radius:60px;background:rgba(80,6,4,.55);box-shadow:0 0 0 2px #000,0 0 22px rgba(228,40,28,.65),inset 0 0 14px rgba(228,40,28,.3);color:#ff4132;font:900 26px/1.1 "GFS Baskerville","Prescription Display",serif;letter-spacing:.14em;text-transform:uppercase;text-shadow:0 2px 0 #000;font-variant-numeric:lining-nums}
+.apsh .apbc b{font-variant-numeric:lining-nums;font:900 38px/1 "GFS Baskerville",serif;letter-spacing:.12em;color:#ff5a46}
+.apsh .apbc b.tk{font-size:28px;color:#8fd0ff;text-shadow:0 2px 0 #000}
 .apsh h4{margin:0 0 8px;text-align:center;font:400 30px "Prescription Display","GFS Baskerville",serif;letter-spacing:.12em;color:#ffd58a}
 .apsh .sg{grid-template-columns:repeat(6,1fr);gap:8px;margin:0 0 8px}
 .apsh .sg>div{padding:5px 4px;background:rgba(0,0,0,.4);border:1px solid rgba(240,200,130,.3);border-radius:3px}
@@ -14250,8 +14258,10 @@ function apSheet(ch, pr, done){
   const t = rows.map(([k, l]) => { const cost = /cost/.test(k), b = (+o[k] || 0), v = +nv[k] || 0, B = cost ? b : Math.max(0, b), V = cost ? v : Math.max(0, v);
     const cls = k === "blood_cost" ? "blood" : k === "dry_blood_cost" ? "dry" : V > B ? "up" : V < B ? "dn" : "";
     return `<div class="${cls}"><i>${l}</i><b>${V}</b>${V !== B ? `<small>was ${B}</small>` : `<small>&nbsp;</small>`}</div>`; }).join("");
+  const n0 = k => +o[k] || 0, n1 = k => +q[k] || 0, n2 = k => +nv[k] || 0;
+  const warn = !done && (n1("blood_cost") || n1("dry_blood_cost")) ? `<div class="apbc"><span>Blood cost combines</span><b>${n0("blood_cost")} + ${n1("blood_cost")} = ${n2("blood_cost")}</b>${n0("dry_blood_cost") || n1("dry_blood_cost") ? `<b class="tk">Token ${n0("dry_blood_cost")} + ${n1("dry_blood_cost")} = ${n2("dry_blood_cost")}</b>` : ""}</div>` : "";
   const d = attDesc(q), gain = `<div class="en"><b>${esc(q.name)}</b><span>${esc(d || "Its stats are added to the card.")}</span></div>`;
-  return `<div class="apsh"><h4>${esc(nv.name)}${done ? " &mdash; Prescribed" : ""}</h4>${gain}</div>`;
+  return `<div class="apsh"><h4>${esc(nv.name)}${done ? " &mdash; Prescribed" : ""}</h4>${warn}${gain}</div>`;
 }
 function apothecary(n){ RG.ap = { node: n, stage: "p", p: null, c: null, busy: false, msg: "", from: null, confirm: false }; apRender(true); }
 function apHand(list, ap, first){
@@ -14284,11 +14294,11 @@ function apRender(first){
     // the chosen treatment floats up under a vignette, and the apothecary asks
     mid = "";
     over = `<div class="apvig"></div>${txCard(ap.p, { x: ap.from ? ap.from.x : 960, y: ap.from ? ap.from.y : 985, r: 0, s: ap.from ? .65 : 1.15, w: 270, cls: "apfloat", z: 60 })}
-      <div class="apq" id="apq"><i>${esc(nm(ap.p))}</i>Is this Treatment you wish to Prescribe?</div>
+      <div class="apq" id="apq"><i>${esc(nm(ap.p))}</i>Is this Treatment you wish to Prescribe?<small>Its blood cost will be added to the card you give it to.</small></div>
       <button class="tbtn apyes" data-a="apyes" style="--x:790;--y:905">YES</button><button class="tbtn apno red" data-a="apno" style="--x:1130;--y:905">NO</button>`;
   }
   if (st === "c"){
-    say = ap.msg || (ap.c ? `Shall <b>${esc(nm(ap.c))}</b> carry <b>${esc(nm(ap.p))}</b>? It cannot be undone.` : `Which of your cards shall carry <b>${esc(nm(ap.p))}</b>?`);
+    say = ap.msg || (ap.c ? `Shall <b>${esc(nm(ap.c))}</b> carry <b>${esc(nm(ap.p))}</b>? Their blood cost will combine. It cannot be undone.` : `Which of your cards shall carry <b>${esc(nm(ap.p))}</b>?`);
     btn = `<button class="tbtn sm" data-a="apback" style="--x:250;--y:120">&larr; CHANGE</button>`;
     if (ap.c){ over = apSheet(ap.c, ap.p, false); btn += `<button class="tbtn" data-a="apbind" style="--x:1540;--y:735">PRESCRIBE</button>`; }
   }
