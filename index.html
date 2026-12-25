@@ -796,25 +796,6 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 /* menu */
 .mt{font-family:var(--serif);color:#f6c070;letter-spacing:.04em;text-shadow:0 0 34px rgba(255,150,50,.75),0 0 90px rgba(255,110,30,.4),4px 6px 0 #4a1a0a,8px 12px 0 rgba(0,0,0,.6);transform:rotate(-1.5deg)}
 .msub{color:#c9ac76;font-style:italic;letter-spacing:.28em}
-/* Main menu title picture: oozing, slowly pulsing, chromatic aberration, sepia over it all */
-.mt .mti{display:none}
-.mt.noimg{margin-bottom:28px}
-.mt:not(.noimg) .mtx{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.mt:not(.noimg){transform:none;text-shadow:none;font-size:0;line-height:0;margin:0 0 22px;animation:ptooze 11s ease-in-out infinite;will-change:transform}
-.mt:not(.noimg)::before{content:"";position:absolute;left:50%;top:40px;width:min(980px,1843.2px);height:240px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,150,50,.22),rgba(255,120,30,.08) 60%,transparent);pointer-events:none;z-index:-1}
-.mc{position:relative}
-.mt:not(.noimg) .mti{display:block;position:relative;width:clamp(340px,1382.4px,960px);max-width:1766.4px;margin:0 auto;isolation:isolate;filter:sepia(.85);animation:ptpulse 6s ease-in-out infinite}
-.mt .mti img{display:block;width:100%;height:auto}
-.mt .mti img.a{visibility:hidden}
-.mt .mti img.r,.mt .mti img.g,.mt .mti img.b{position:absolute;inset:0;mix-blend-mode:screen}
-.mt .mti img.r{filter:url(#pt-r);animation:ptr 7s ease-in-out infinite}
-.mt .mti img.g{filter:url(#pt-g)}
-.mt .mti img.b{filter:url(#pt-b);animation:ptb 9s ease-in-out infinite}
-@keyframes ptooze{0%,100%{transform:scale(1,1) skew(0deg,0deg)}25%{transform:scale(1.012,.988) skew(.5deg,-.25deg)}50%{transform:scale(.99,1.012) skew(-.35deg,.3deg)}75%{transform:scale(1.008,.994) skew(.25deg,.2deg)}}
-@keyframes ptpulse{0%,100%{transform:scale(1);opacity:.93}50%{transform:scale(1.025);opacity:1}}
-@keyframes ptr{0%,100%{transform:translate(-1px,0)}50%{transform:translate(-5px,-1px)}}
-@keyframes ptb{0%,100%{transform:translate(1px,0)}50%{transform:translate(5px,1px)}}
-@media (prefers-reduced-motion:reduce){.mt,.mt .mti,.mt .mti img{animation:none!important}}
 .fcard{filter:sepia(.5) brightness(.62);box-shadow:none;border-radius:4px;will-change:transform}
 .mbtns button.big{background:var(--parch);color:#f0d9a8;font-size:19px}
 .mbtns button.big:nth-child(odd){transform:rotate(.7deg)}
@@ -1198,10 +1179,11 @@ body.onplay main{height:1080px;overflow:visible}
 /* --- opening: pure black, then the Primary Ink logo fades in and out, then the title and Play button fade in --- */
 #menu:not(.board) #mwall,#menu:not(.board) #mfloat{opacity:0!important}
 #menu:not(.board){background:#000}
-#pl{position:absolute;inset:0;z-index:55;background:#000;display:none}
-#menu.pl #pl{display:block}
-#plcv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#pl{position:absolute;inset:0;z-index:55;background:#000;display:none;align-items:center;justify-content:center}
+#menu.pl #pl{display:flex}
+#plimg{position:relative;top:1.8%;height:72%;width:auto;opacity:0;will-change:opacity,transform;user-select:none;-webkit-user-drag:none}
 #menu.pl #mintro{visibility:hidden}
+#menu.pl:not(.warm) *{animation-play-state:paused!important}   /* nothing behind the logo animates while it fades */
 #menu.plout #mintro{animation:ttfade 1.5s ease-out both}
 @keyframes ttfade{from{opacity:0}to{opacity:1}}
 #menu.plout .tplay{animation:tpbreath 2.8s ease-in-out infinite,tpin 1.2s ease 1s both}
@@ -1319,9 +1301,6 @@ i.pin{display:none!important}
 .lantern,.lwrap,#mpar,.mbd{will-change:transform}
 #menu.board #mpar,#menu.board .mbd,#menu.board .lwrap{will-change:transform}
 /* while the transition plays the title is one flat picture, not three blended colour layers */
-#menu.go .mt,#menu.go .mt .mti{animation:none!important}
-#menu.go .mt .mti img.r,#menu.go .mt .mti img.g,#menu.go .mt .mti img.b{display:none}
-#menu.go .mt .mti img.a{visibility:visible}
 #menu.go .st{will-change:auto}
 /* nothing behind the menu needs to be drawn */
 body.onmenu::before,body.onmenu::after{display:none}
@@ -3212,9 +3191,6 @@ body.sacing #rgzoom{display:none!important}
 <!-- Main menu -->
   <section id="menu" class="menu hide">
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
-      <filter id="pt-r" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter>
-      <filter id="pt-g" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter>
-      <filter id="pt-b" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter>
       <filter id="m-scratch" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter>
     </defs></svg>
     <div id="mfloat" aria-hidden="true"></div>
@@ -3279,7 +3255,7 @@ body.sacing #rgzoom{display:none!important}
       </div>
     </div>
 
-    <div id="pl" aria-hidden="true"><canvas id="plcv"></canvas></div>
+    <div id="pl" aria-hidden="true"><img id="plimg" src="art/title/Primary_Ink.png" alt="" draggable="false"></div>
     <div id="twipe" aria-hidden="true"><div class="tw"></div></div><div id="tfade" aria-hidden="true"></div>
     <div id="mburst" aria-hidden="true"></div>
     <div id="mvig" aria-hidden="true"></div>
@@ -3469,6 +3445,8 @@ function ldShow(){
   const st = document.createElement("style");
   st.textContent = `#ldscr{position:fixed;inset:0;z-index:2147483000;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;transition:opacity .55s ease;font-family:var(--display,Georgia,serif);color:#fff;user-select:none}
 #ldscr.out{opacity:0;pointer-events:none}
+#ldscr>*{transition:opacity .8s ease}
+#ldscr.dim>*{opacity:0!important;animation:none}
 #ldscr .t{font-size:clamp(34px,5.2vw,78px);letter-spacing:.22em;text-transform:uppercase;animation:ldbr 3s ease-in-out infinite}
 @keyframes ldbr{0%,100%{opacity:.78}50%{opacity:1}}
 #ldscr .bar{width:min(440px,60vw);height:6px;border:1px solid rgba(255,255,255,.55);border-radius:4px;background:#000;overflow:hidden}
@@ -3486,7 +3464,12 @@ function ldSet(done, total, msg){
   if (m) m.textContent = msg || (total ? `Loading art  ${done} / ${total}` : "Preparing…");
 }
 let ldAfter = null;
-function ldHide(){ if (!ldBox) return; const b = ldBox; ldBox = null; const f = ldAfter; ldAfter = null; if (f){ try { f(); } catch (e){ console.error(e); } } b.classList.add("out"); setTimeout(() => { try { b.remove(); } catch (_) {} }, 700); }
+function ldHide(){
+  if (!ldBox || ldBox.dataset.hiding) return;
+  const b = ldBox, fin = () => { ldBox = null; const f = ldAfter; ldAfter = null; if (f){ try { f(); } catch (e){ console.error(e); } } b.classList.add("out"); setTimeout(() => { try { b.remove(); } catch (_) {} }, 700); };
+  // first launch: the loading text fades to dark, the screen rests in black for a moment, then the Primary Ink logo begins
+  if (ldAfter && !MENU_SEEN && !MENU_REDUCED){ b.dataset.hiding = "1"; b.classList.add("dim"); setTimeout(fin, 1900); } else fin();
+}
 // Load one picture into memory and decode it. Never rejects; a broken or slow file just counts as done.
 function artLoad(url, keep){
   if (!url || /^data:/.test(url) || ARTDONE.has(url)) return Promise.resolve();
@@ -7331,93 +7314,55 @@ function ttStart(){
 }
 function ttStop(){ TT.gen++; if (TT.raf){ cancelAnimationFrame(TT.raf); TT.raf = 0; } }
 
-/* ---- opening splash: the Primary Ink logo fades in and out on black ---- */
-const PL = { raf: 0, gl: null, t0: 0, dur: 3.9, done: null, run: false, tex: null };
-const PL_FS = `#version 300 es
-precision highp float;
-in vec2 vUv; out vec4 o;
-uniform sampler2D uLogo; uniform float uT, uSA, uDur;
-float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float ht(vec2 px, float v, float cell){
-  vec2 c = mat2(.7071, -.7071, .7071, .7071) * px / cell;
-  vec2 f = fract(c) - .5, id = floor(c);
-  float r = v * (.82 + .18 * hash(id));
-  return smoothstep(r + .08, r - .08, length(f) * 1.15) * step(.001, v) + step(.995, v);
-}
-void main(){
-  vec2 s = vUv;
-  float vin = smoothstep(.0, 1.25, uT), vout = 1. - smoothstep(uDur - .85, uDur - .1, uT);
-  float vis = clamp(min(vin, vout), 0., 1.);
-  float H = .72;
-  vec2 lp = vec2((s.x - .5) * uSA / (H * 1.439) + .5, (s.y - .5) / H + .5);
-  lp.y -= .018;
-  o = vec4(texture(uLogo, lp).rgb * vis, 1.);
-}`;
+/* ---- opening splash: after loading the screen goes dark, a beat later the Primary Ink logo fades in while slowly zooming, holds, fades out, and a couple of black seconds follow before the title ---- */
+const PL = { anim: null, run: false, T: 8.8, FADE_OUT_AT: 5.1 };   // seconds: fade in to 1.8, hold to 5.1, fade out to 6.3, black until 8.8
 function plEnd(){
   if (!PL.run) return; PL.run = false;
-  if (PL.raf){ cancelAnimationFrame(PL.raf); PL.raf = 0; }
+  clearInterval(PL.poll); if (PL.prep) PL.prep();
+  if (PL.anim){ try { PL.anim.cancel(); } catch (_) {} PL.anim = null; }
   document.removeEventListener("pointerdown", plSkip, true); document.removeEventListener("keydown", plSkip, true);
   const m = $("#menu"); if (!m) return;
   m.classList.remove("pl"); m.classList.add("plout");
   MUS.fadeIn = 4; musOpen();   // the menu music fades in once the logo is done
   clearTimeout(plEnd.t); plEnd.t = setTimeout(() => m.classList.remove("plout"), 2600);
 }
-function plSkip(e){ const el = (performance.now() - PL.t0) / 1000, at = PL.dur - .9; if (PL.t0 && el < at) PL.t0 = performance.now() - at * 1000; }
-function plFrame(ts){
-  PL.raf = 0; if (!PL.run) return;
-  const cv = $("#plcv"), gl = PL.gl; if (!cv || !gl) return plEnd();
-  const w = Math.max(2, Math.round(cv.clientWidth)), h = Math.max(2, Math.round(cv.clientHeight));
-  if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
-  gl.viewport(0, 0, w, h);
-  if (!PL.t0) PL.t0 = ts;
-  const t = (ts - PL.t0) / 1000;
-  if (t >= PL.dur) return plEnd();
-  gl.uniform1f(PL.u.t, t); gl.uniform1f(PL.u.sa, w / h); gl.uniform1f(PL.u.dur, PL.dur);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
-  PL.raf = requestAnimationFrame(plFrame);
-}
-function plStart(){
-  const m = $("#menu"), cv = $("#plcv"); if (!m || !cv) return false;
-  try {
-    const gl = cv.getContext("webgl2", { antialias: false, alpha: false }); if (!gl) return false;
-    const sh = (t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); return gl.getShaderParameter(x, gl.COMPILE_STATUS) ? x : (console.warn("splash shader:", gl.getShaderInfoLog(x)), null); };
-    const vs = sh(gl.VERTEX_SHADER, `#version 300 es
-in vec2 a; out vec2 vUv; void main(){ vUv = vec2(a.x * .5 + .5, .5 - a.y * .5); gl_Position = vec4(a, 0., 1.); }`), fs = sh(gl.FRAGMENT_SHADER, PL_FS);
-    if (!vs || !fs) return false;
-    const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return false;
-    gl.useProgram(pr);
-    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(pr, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    PL.gl = gl; PL.u = { t: gl.getUniformLocation(pr, "uT"), sa: gl.getUniformLocation(pr, "uSA"), dur: gl.getUniformLocation(pr, "uDur") };
-    gl.uniform1i(gl.getUniformLocation(pr, "uLogo"), 0);
-    gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    m.classList.add("pl"); PL.run = true; PL.t0 = 0;
-    const im = new Image();
-    im.onload = () => {
-      if (!PL.run) return;
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      document.addEventListener("pointerdown", plSkip, true); document.addEventListener("keydown", plSkip, true);
-      PL.raf = requestAnimationFrame(plFrame);
-    };
-    im.onerror = () => plEnd();
-    im.src = "art/title/Primary_Ink.png";
-    return true;
-  } catch (e) { console.warn("splash:", e); PL.run = false; m.classList.remove("pl"); return false; }
+// a click or key jumps ahead to the fade-out (never backwards)
+function plSkip(){ const a = PL.anim; if (a && a.currentTime < PL.FADE_OUT_AT * 1000) a.currentTime = PL.FADE_OUT_AT * 1000; }
+function plStart(prep){
+  const m = $("#menu"), im = $("#plimg"); if (!m || !im || !im.animate) return false;
+  PL.run = true; PL.prep = prep; m.classList.add("pl");
+  clearInterval(PL.poll); PL.poll = setInterval(() => { if (PL.anim && PL.anim.currentTime >= 6300){ clearInterval(PL.poll); if (PL.prep) PL.prep(); } }, 150);   // start the title scene once the logo is gone and the screen is black
+  const go = () => {
+    if (!PL.run) return;
+    const T = PL.T, k = t => t / T;
+    PL.anim = im.animate([
+      { opacity: 0, transform: "scale(.94)", offset: 0, easing: "ease-out" },
+      { opacity: 1, offset: k(1.8), easing: "linear" },
+      { opacity: 1, offset: k(5.1), easing: "ease-in" },
+      { opacity: 0, transform: "scale(1.08)", offset: k(6.3) },
+      { opacity: 0, transform: "scale(1.08)", offset: 1 }
+    ], { duration: T * 1000, fill: "both" });
+    PL.anim.onfinish = plEnd;
+    document.addEventListener("pointerdown", plSkip, true); document.addEventListener("keydown", plSkip, true);
+  };
+  // wait until the picture is decoded, so the fade never stutters while it uploads
+  (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(go);
+  return true;
 }
 // Called whenever the main menu is shown: the title screen the first time, the board afterwards.
 function menuEnter(){
   const m = $("#menu"); if (!m) return;
   if (ldBox && !MENU_SEEN){ ldAfter = menuEnter; return; }   // the opening logo and the menu music wait until loading is done
-  menuStars();
+  if (MENU_SEEN) menuStars();
   clearTimeout(menuEnter.t); clearTimeout(menuEnter.w); clearTimeout(menuEnter.t2); clearTimeout(menuEnter.t3);
   m.classList.remove("go");
   if (MENU_SEEN){ m.classList.add("board"); menuCard(true); musOpen(); }
-  else { ttStart(); if (MENU_REDUCED || !plStart()){ MUS.fadeIn = 4; musOpen(); } m.classList.remove("board"); m.classList.add("warm"); menuEnter.w = setTimeout(() => m.classList.remove("warm"), 1800); }   // paint the board once, unseen, so the transition has nothing left to prepare
+  else {
+    m.classList.remove("board");
+    // Everything heavy (the title scene's textures and its render loop, the stars, painting the board once) waits until the logo has faded out, so nothing competes with the fade
+    const prep = () => { if (prep.d) return; prep.d = 1; menuStars(); ttStart(); m.classList.add("warm"); menuEnter.w = setTimeout(() => m.classList.remove("warm"), 1800); };
+    if (MENU_REDUCED || !plStart(prep)){ prep(); MUS.fadeIn = 4; musOpen(); }
+  }   // paint the board once, unseen, so the transition has nothing left to prepare
 }
 function menuPlay(){
   const m = $("#menu"); if (!m || m.classList.contains("go") || m.classList.contains("board")) return;
