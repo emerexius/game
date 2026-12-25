@@ -2694,10 +2694,11 @@ body.sacing #rgzoom{display:none!important}
 .dr-hs.ent:hover{background:radial-gradient(ellipse 60% 60% at 50% 45%,rgba(255,140,40,.16),transparent 75%)}
 .dr-hs.dor:hover{background:radial-gradient(ellipse 55% 55% at 50% 55%,rgba(255,150,50,.14),transparent 75%)}
 .dr.busy .dr-hs,.dr.out .dr-hs{pointer-events:none}
-.dr-box{position:absolute;left:600px;top:716px;width:1300px;height:340px;box-sizing:border-box;background:url(art/dore/dore_textbox.png) 0 0/100% 100% no-repeat;filter:drop-shadow(0 14px 26px rgba(0,0,0,.75));opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s;z-index:20;cursor:pointer;pointer-events:none}
-.dr-box::before{content:"";position:absolute;inset:0;-webkit-mask:url(art/dore/dore_textbox.png) 0 0/100% 100% no-repeat;mask:url(art/dore/dore_textbox.png) 0 0/100% 100% no-repeat;background:rgba(8,3,2,.4);z-index:0}
+.dr-box{position:absolute;left:600px;top:716px;width:1300px;height:340px;box-sizing:border-box;--tbf:hue-rotate(32deg) saturate(.4) brightness(.95) contrast(.95);--tbg:rgba(0,0,0,.7);opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s;z-index:20;cursor:pointer;pointer-events:none}
+.dr-box::after,#machine .mbox::after{content:"";position:absolute;inset:0;background:url(art/dore/dore_textbox.png) 0 0/100% 100% no-repeat;filter:var(--tbf,brightness(1)) drop-shadow(0 0 22px var(--tbg,rgba(0,0,0,.85))) drop-shadow(0 0 7px var(--tbg,rgba(0,0,0,.55)));z-index:0;pointer-events:none}   /* --tbf recolours the frame and --tbg is its underglow colour (default soft black), both set per encounter */
+.dr-box::before{content:"";position:absolute;inset:0;-webkit-mask:url(art/dore/dore_textbox.png) 0 0/100% 100% no-repeat;mask:url(art/dore/dore_textbox.png) 0 0/100% 100% no-repeat;background:rgba(20,9,3,.12);z-index:1}
 .dr-box.on{opacity:1;transform:none;pointer-events:auto}
-.dr-name{position:absolute;left:44px;top:-58px;width:404px;height:132px;display:flex;align-items:center;justify-content:center;padding:0 40px 8px;box-sizing:border-box;background:url(art/dore/dore_nameplate.png) 0 0/100% 100% no-repeat;color:#ffd9a0;font:600 28px/1.1 "GFS Baskerville",serif;letter-spacing:.1em;text-shadow:0 2px 0 #000;z-index:3;white-space:nowrap;overflow:hidden}
+.dr-name{position:absolute;left:44px;top:-58px;width:404px;height:132px;display:flex;align-items:center;justify-content:center;padding:0 62px 38px;box-sizing:border-box;background:url(art/dore/dore_nameplate.png) 0 0/100% 100% no-repeat;color:#ffd9a0;font:600 38px/1.1 "GFS Baskerville",serif;letter-spacing:.1em;text-shadow:0 2px 0 #000;z-index:3;white-space:nowrap;overflow:hidden}
 .dr-txt{position:absolute;z-index:2;left:130px;top:104px;width:1040px;height:132px;overflow:hidden;font:400 28px/1.3 "GFS Baskerville",serif;color:#ffe9c8;text-shadow:0 2px 0 rgba(0,0,0,.8),0 0 14px rgba(255,150,60,.3)}
 .dr-txt .h{opacity:0}
 .dr-next{position:absolute;z-index:2;right:140px;bottom:62px;color:#ffb860;font-size:24px;opacity:0;text-shadow:0 2px 0 #000}
@@ -2798,9 +2799,9 @@ body.sacing #rgzoom{display:none!important}
 @keyframes mdust{0%{opacity:0;transform:translate(0,0)}20%{opacity:.8}80%{opacity:.5}100%{opacity:0;transform:translate(26px,130px)}}
 #machine .mvig{left:-1400px;right:-1400px;top:-600px;bottom:-600px;background:radial-gradient(ellipse 1100px 760px at 50% 44%,transparent 38%,rgba(2,1,1,.78) 82%,#020101 100%)}
 /* dialogue */
-#machine .mbox{left:310px;top:744px;width:1300px;height:340px;box-sizing:border-box;background:url(art/dore/dore_textbox.png) 0 0/100% 100% no-repeat;filter:drop-shadow(0 14px 26px rgba(0,0,0,.75));pointer-events:auto}
-#machine .mbox::before{content:"";position:absolute;inset:0;-webkit-mask:url(art/dore/dore_textbox.png) 0 0/100% 100% no-repeat;mask:url(art/dore/dore_textbox.png) 0 0/100% 100% no-repeat;background:rgba(8,3,2,.4);z-index:0}
-#machine .mname{position:absolute;left:44px;top:-58px;width:404px;height:132px;display:flex;align-items:center;justify-content:center;padding:0 40px 8px;box-sizing:border-box;background:url(art/dore/dore_nameplate.png) 0 0/100% 100% no-repeat;color:#f1d79c;font:600 28px/1.1 var(--serif);letter-spacing:.1em;text-shadow:0 2px 0 #000;z-index:3;white-space:nowrap;overflow:hidden}
+#machine .mbox{left:310px;top:744px;width:1300px;height:340px;box-sizing:border-box;--tbf:hue-rotate(32deg) saturate(.4) brightness(.95) contrast(.95);--tbg:rgba(0,0,0,.7);pointer-events:auto}
+#machine .mbox::before{content:"";position:absolute;inset:0;-webkit-mask:url(art/dore/dore_textbox.png) 0 0/100% 100% no-repeat;mask:url(art/dore/dore_textbox.png) 0 0/100% 100% no-repeat;background:rgba(20,9,3,.12);z-index:1}
+#machine .mname{position:absolute;left:44px;top:-58px;width:404px;height:132px;display:flex;align-items:center;justify-content:center;padding:0 62px 38px;box-sizing:border-box;background:url(art/dore/dore_nameplate.png) 0 0/100% 100% no-repeat;color:#f1d79c;font:600 32px/1.1 var(--serif);letter-spacing:.08em;text-shadow:0 2px 0 #000;z-index:3;white-space:nowrap;overflow:hidden}
 #machine .mtxt{position:absolute;z-index:2;left:130px;top:104px;width:1040px;height:132px;overflow:hidden;font:400 28px/1.3 var(--serif);color:#f2dfb4;text-shadow:0 2px 0 rgba(0,0,0,.8)}
 #machine .mtxt .h{opacity:0}
 #machine .mnext{position:absolute;z-index:2;right:140px;bottom:62px;color:#e9b86a;font-size:24px;opacity:0;animation:mnext 1s ease-in-out infinite;text-shadow:0 2px 0 #000}
@@ -2984,6 +2985,7 @@ body.sacing #rgzoom{display:none!important}
 
 /* chromatic-aberration look, to match the token art */
 .tlart.ok svg{display:none}
+.tlart svg{opacity:0}.tlart.fb svg{opacity:1}   /* the placeholder medallion is only ever shown if every art file failed to load, never while the picture is still arriving */
 .tlb.foe,.tlb.mine{filter:none!important}
 .tlb.foe .tlart{filter:drop-shadow(-3px 0 0 rgba(255,0,60,.55)) drop-shadow(3px 0 0 rgba(0,220,255,.55)) drop-shadow(0 0 16px rgba(190,40,120,.75)) drop-shadow(0 0 30px rgba(110,30,170,.5))}
 .tlb.mine .tlart{filter:drop-shadow(-2px 0 0 rgba(255,0,60,.4)) drop-shadow(2px 0 0 rgba(0,220,255,.4)) drop-shadow(0 0 14px rgba(255,190,80,.35))}
@@ -3503,7 +3505,8 @@ function artPreload(){
   ldRun = (async () => {
     const files = await artManifestList();
     const ui = files.map(f => encodeURI(f).replace(/\?/g, "%3F").replace(/#/g, "%23")).filter(u => !bigSet.has(u));
-    const all = [...ui, ...thumbs.filter((u, i) => thumbs.indexOf(u) === i)], total = all.length;
+    let tpre = []; try { Object.keys(TALIS).forEach(id => tpre.push(...talUrls(id, true))); } catch (_) {}
+    const all = [...ui, ...thumbs.filter((u, i) => thumbs.indexOf(u) === i), ...tpre.filter(u => !ui.includes(u))], total = all.length;
     ldSet(0, total);
     const t0 = Date.now();
     await Promise.race([Promise.all([artPool(all, true, 6, (d, t) => ldSet(d, t)), pmInit().then(pmPrewarm)]), new Promise(r => setTimeout(r, 45000))]);   // never trap the player behind a stuck file
@@ -4049,7 +4052,7 @@ function talEnter(ent){ try { if (ent && TLN.me === "parasite" && gOf(ent.id) ==
 // Token art files: your names first (Talisman_Token_-_<Patron>.png), then the short id as a fallback.
 const TALFILE = { parasite: "The_Vermin_Keeper", venom: ["_The_Apiarist", "The_Apiarist"], poison: "The_Chemist", cleaver: "The_Butcher", bulwark: "The_Warden", gravedirt: "Gravedigger", snare: "Huntsman", strings: "Collector", anchor: "Harbourmaster", pressure: "Deep_Warden", winter: "Glacier_Dame", livewire: "Electrician", toolbelt: "Machinist", fossil: "Old_Regular", outbreak: "Clinician", relief: "Pharmacist", resonance: "Choir", pickpocket: "Shadow_At_The_Bar", riptide: "Undertow", thunderhead: "Storm_Eater", tavern: "Tavernkeeper" };
 const talUrls = (id, th) => { const L = [].concat(TALFILE[id] || []).map(n => "art/talisman/Talisman_Token_-_" + n + ".png").concat("art/talisman/" + id + ".png"); return th ? L.map(u => "art_t/" + u.slice(4)).concat(L) : L; };
-const talNext = im => { const u = talUrls(im.dataset.tid, im.dataset.th), i = (+im.dataset.ti || 0) + 1; if (i < u.length){ im.dataset.ti = i; im.src = u[i]; } else im.remove(); };
+const talNext = im => { const u = talUrls(im.dataset.tid, im.dataset.th), i = (+im.dataset.ti || 0) + 1; if (i < u.length){ im.dataset.ti = i; im.src = u[i]; } else { const pa = im.parentNode; im.remove(); if (pa && pa.classList && pa.classList.contains("tlart")) pa.classList.add("fb"); } };
 const talImg = (id, cls, extra, th) => `<img ${cls ? `class="${cls}" ` : ""}${extra || ""} ${th ? 'data-th="1" ' : ""}data-tid="${id}" data-ti="0" src="${talUrls(id, th)[0]}" alt="" draggable="false" onerror="talNext(this)">`;
 // Talisman art: drop a PNG at art/talisman/<id>.png and it replaces the placeholder medallion automatically.
 const talArt = (id, th) => { const t = TALIS[id]; if (!t) return ""; const ini = esc(t.n.replace(/^Talisman of the /, "").charAt(0).toUpperCase());
