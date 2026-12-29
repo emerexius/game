@@ -3603,6 +3603,7 @@ function accMergeUnl(list){
 
 // Install a card list: tokens (Mite, Zombie Squirrel) merge into the built-ins and stay out of the builder, decks are trimmed to cards that exist, screens redraw (the AI frame starts booting from here).
 function setCards(list, remember, src){
+  list.forEach(c => { if (c.id === "prescription-bacteriophage" && +c.attack === 1 && +c.health === 2 && +c.blood_cost === 3){ c.attack = -2; c.blood_cost = 2; } });
   const toks = list.filter(c => c.token);
   cards = list.filter(c => !c.token && c.type !== "item").sort(cardCmp);   // Item cards are no longer part of the game (they stay in cards.json but are never loaded)
   byId = {}; cards.forEach(c => byId[c.id] = c); byId[MITE.id] = MITE; byId[ZSQ.id] = ZSQ;
@@ -3967,7 +3968,7 @@ const COND = {
   Roided: "Increases Attack and decreases Health by the number of prescriptions attached.",
   Parasitic: "On defeat, this card turns into a Mite, which returns to your hand for free.",
   Frozen: "Starts at −0/−0. Each of its owner's turns the character does not attack, every Frozen on it gets another −1/−1. Each time the character attacks, one stack of Frozen is removed (the coldest). If Frozen brings its Health to 0 it is defeated.",
-  Venom: "−1/−1 for each OTHER character on the same team that is also afflicted with Venom (like Pack, but against you)."
+  Venom: "−1/−1 for each OTHER character on the same team that is also afflicted with Venom (like Pack, but against you). Stacks: each copy counts again."
 };
 
 // Infliction name -> rules text.
@@ -3983,7 +3984,7 @@ const INFL = {
   Intimidate: "Quick: lasts 3 of its owner's turns. If this character does not attack once by the end of those 3 turns, its attached Enchantments and Prescriptions are banished.",
   "Just Say No": "Quick: removes all Enchantments and Prescriptions from this character and puts them in your hand, and puts a duplicate of the character card in your hand too.",
   Learn: "While on, every character on your field gains this character's innate enchantments and innate condition perks.",
-  Indoctrinate: "Quick: sacrifice one of your characters (no Blood, Dry Blood or Token is gained) to steal an enemy character that costs the same or more (Blood + Token). The stolen character is played immediately.",
+  Indoctrinate: "Quick: sacrifice one of your characters (no Blood, Dry Blood or Token is gained) to steal an enemy character that costs at least as much Blood and at least as many Tokens. The stolen character is played immediately.",
   Pacify: "Quick: lasts one turn. The character's Attack is reduced to 0 and its Health is increased by 5.",
   Eviscerate: "Quick: during your next attack phase, your first attacking character gains 3 stacks of Conduit. They end with the attack phase.",
   Submerge: "Quick: choose one of your characters. For the next 3 turns it is submerged: it cannot attack or block.",
@@ -4014,7 +4015,7 @@ const ENVD = {
   Resuscitate: "Choose: three random banished characters, or only the most recently banished one, are shuffled back into your character deck.",
   Comeback: "Draw one card from your character deck for every card in your Banished pile.",
   Greenify: "Every character on the field gains 1 Green Point. This is reverted when any character is defeated.",
-  Retaliate: "Banishes the most expensive card from each active team, counting 1 Dry Blood as 10 Blood. On a tie, you choose which one goes. Banished characters pay out like a kill."
+  Retaliate: "Banishes the most expensive card from each active team: the most Tokens first, then the most Blood. On a tie, you choose which one goes. Banished characters pay out like a kill."
 };
 
 // Inflictions that stay on the target until they expire (the others act once).
@@ -4544,6 +4545,7 @@ const packBonus = e => isPackE(e) ? Math.max(0, packCount() - (PACK_SELF ? 0 : 1
 const venomPen = (e, cd) => {
   cd = cd || e.cond || []; if (!cd.includes("Venom") || hasInf(e, "cleanse")) return 0;
   const n = Math.max(0, fld().filter(x => x !== e && x.uid !== e.uid && !x.dying && gOf(x.id) === "character" && (x.cond || []).includes("Venom")).length);
+  { const own = cd.filter(x => x === "Venom").length; if (own > 1) return n * own * (talFoeOf(e) === "venom" ? 2 : 1); }
   return talFoeOf(e) === "venom" ? n * 2 : n;   // Venom Talisman (held by the opponent): the penalty is doubled
 };
 // Visual scale of Pack glow by Pack size.
@@ -5538,7 +5540,7 @@ function simulate(att, asg, mine, theirs, theirPer){
       const n = ((S.o.en_n || {}).Conduit || 0) * (talOf(srcE) === "thunderhead" ? 2 : 1); if (!n) return dmg;
       const board = dstOwn ? mine : theirs;
       const others = board.filter(x => x && x.uid !== dstE.uid && !x.dying && byId[x.id] && gOf(x.id) === "character" && !R.dead.has(x.uid));
-      others.forEach(x => { arcs.push({ e: x, n, src: srcE, srcOwn, srcS: S, dstOwn }); if (cur) (cur.arcFx = cur.arcFx || []).push({ f: srcE.uid, t: x.uid, n }); });
+      others.forEach(x => { const fx = { f: srcE.uid, t: x.uid, n }; arcs.push({ e: x, n, src: srcE, srcOwn, srcS: S, dstOwn, fx }); if (cur) (cur.arcFx = cur.arcFx || []).push(fx); });
       if (others.length) note += ` Conduit: ${nm(srcE)} deals ${n} to every other opposing character.`;
       return dmg;
     };
@@ -5550,8 +5552,8 @@ function simulate(att, asg, mine, theirs, theirPer){
     if (per(false) && rawB > 0) toBlood(false, rawB, "damage");
     if (per(true) && rawA > 0) toBlood(true, rawA, "damage");
     // Rend: the next damage a character takes is increased by 2 (used up by this clash).
-    if (toB > 0 && B.rend){ toB += B.rend; R.rend.add(B.uid); R.lines.push(`Rend: ${nm(B)} takes ${B.rend} extra damage.`); }
-    if (toA > 0 && A.rend){ toA += A.rend; R.rend.add(A.uid); R.lines.push(`Rend: ${nm(A)} takes ${A.rend} extra damage.`); }
+    if (toB > 0 && B.rend && !R.rend.has(B.uid)){ toB += B.rend; R.rend.add(B.uid); R.lines.push(`Rend: ${nm(B)} takes ${B.rend} extra damage.`); }
+    if (toA > 0 && A.rend && !R.rend.has(A.uid)){ toA += A.rend; R.rend.add(A.uid); R.lines.push(`Rend: ${nm(A)} takes ${A.rend} extra damage.`); }
     // Conditions a card passes on, with what its owner's boons add: Bad Blood (attackers give Poison) and Carrier (one more stack of each).
     const given = (src, srcE, isAtk) => { const L = (src.innate_condition || []).map(cnorm).filter(n => n); if (isAtk && src === a.o && bnOf(srcE, "venomtouch")) L.push("Poison"); return L.length && bnOf(srcE, "carrier") ? [...L, ...new Set(L)] : L; };
     // Poison: when a poisoned character blocks, 1 point per stack goes through to its owner. A stack given by the attacker in this same clash counts too.
@@ -5576,6 +5578,7 @@ function simulate(att, asg, mine, theirs, theirPer){
     if (toA > 0 && toA >= a.hp) kill(B, false, A, true, b);
     arcs.forEach(x => {
       if (R.dead.has(x.e.uid) || x.n <= 0) return;
+      if (x.e.rend && !R.rend.has(x.e.uid)){ x.n += x.e.rend; x.fx.n = x.n; R.rend.add(x.e.uid); R.lines.push(`Rend: ${nm(x.e)} takes ${x.e.rend} extra damage.`); }
       deal(x.e, x.dstOwn, x.n); cr(x.src.uid, x.n);
       R.lines.push(`Conduit: ${x.n} damage arcs from ${nm(x.src)} to ${nm(x.e)}.`);
       if (stat(x.e, x.dstOwn, !x.dstOwn ? "blk" : att.some(q => q && q.uid === x.e.uid) ? "atk" : "x").hp <= 0) kill(x.src, x.srcOwn, x.e, x.dstOwn, x.srcS);
@@ -6961,9 +6964,11 @@ const countPile = pred => ["character","other"].reduce((t, g) => t + play.pile[g
 // Choices for the Decide envision card.
 const DECIDE = [["c1","Character ★", c => c.type === "character" && c.tier === 1 && !c.token],["c2","Character ★★", c => c.type === "character" && c.tier === 2 && !c.token],["c3","Character ★★★", c => c.type === "character" && c.tier === 3 && !c.token],["enchantment","Enchantment", c => c.type === "enchantment"],["infliction","Infliction", c => c.type === "infliction"],["envision","Envision", c => c.type === "envision"],["prescription","Prescription", c => c.type === "prescription"]];
 // A card's Blood + Dry Blood cost together (Retaliate compares these).
-const cardCost = id => (+byId[id].blood_cost || 0) + (+byId[id].dry_blood_cost || 0);
-// Retaliate counts one Dry Blood as 10 Blood (4 Blood + 1 Dry Blood = 14).
-const retCost = id => (+byId[id].blood_cost || 0) + 10 * (+byId[id].dry_blood_cost || 0);
+const costOf = id => { const c = byId[id] || {}; return { b: +c.blood_cost || 0, k: +c.dry_blood_cost || 0 }; };
+const costGE = (a, b) => { const x = costOf(a), y = costOf(b); return x.b >= y.b && x.k >= y.k; };   // does a cost at least as much as b, in Blood and in Tokens?
+const costSay = id => { const { b, k } = costOf(id), t = `${k} Token${k === 1 ? "" : "s"}`; return !k ? `${b} Blood` : !b ? t : `${b} Blood and ${t}`; };
+// Retaliate's order: the most Tokens first, and Blood only decides between cards with the same Tokens.
+const retCost = id => (+byId[id].blood_cost || 0) + 1000 * (+byId[id].dry_blood_cost || 0);
 // Match cards of the same type / tier.
 const sameKind = c0 => c => c.type === c0.type && (c0.type !== "character" || c.tier === c0.tier) && !c.token;
 
@@ -7150,7 +7155,7 @@ function renderEm(){
     const card = id => byId[id] ? `<div class="pc"><img src="${esc(img(byId[id]))}" alt="${esc(byId[id].name)}"><span>${esc(byId[id].name)}</span></div>` : "";
     b.innerHTML = `<h2>Forsee</h2><div class="ems"><h3>Character deck: top ${em.ch.length} (next draw first)</h3><div class="phand">${em.ch.map(card).join("") || `<span class="stat">Empty</span>`}</div></div><div class="ems"><h3>Other deck: top ${em.ot.length} (next draw first)</h3><div class="phand">${em.ot.map(card).join("") || `<span class="stat">Empty</span>`}</div></div><div class="row" style="justify-content:center"><button data-emclose="1">Close</button></div>`;
   } else if (em.k === "retaliate"){
-    b.innerHTML = `<h2>Retaliate</h2><p class="stat">Most expensive card on each team goes (1 Dry Blood counts as 10 Blood). Choose between tied cards.</p>${em.sides.map((sd, si) => sd.c.length === 1 ? `<div class="ems"><h3>${esc(sd.label)}</h3><div>${esc(byId[sd.c[0].id].name)} (cost ${cardCost(sd.c[0].id)})</div></div>` : `<div class="ems"><h3>${esc(sd.label)}: tie, choose one</h3>${sd.c.map((t, ti) => `<label><input type="radio" name="rt${si}" data-rts="${si}" data-rti="${ti}" ${sd.pick === ti ? "checked" : ""}> ${esc(byId[t.id].name)} (cost ${cardCost(t.id)})</label>`).join("")}</div>`).join("")}<div class="row" style="justify-content:center"><button class="go" data-rtok="1" ${em.sides.every(sd => sd.pick !== null) ? "" : "disabled"}>Banish</button></div>`;
+    b.innerHTML = `<h2>Retaliate</h2><p class="stat">Most expensive card on each team goes (most Tokens first, then most Blood). Choose between tied cards.</p>${em.sides.map((sd, si) => sd.c.length === 1 ? `<div class="ems"><h3>${esc(sd.label)}</h3><div>${esc(byId[sd.c[0].id].name)} (${costSay(sd.c[0].id)})</div></div>` : `<div class="ems"><h3>${esc(sd.label)}: tie, choose one</h3>${sd.c.map((t, ti) => `<label><input type="radio" name="rt${si}" data-rts="${si}" data-rti="${ti}" ${sd.pick === ti ? "checked" : ""}> ${esc(byId[t.id].name)} (${costSay(t.id)})</label>`).join("")}</div>`).join("")}<div class="row" style="justify-content:center"><button class="go" data-rtok="1" ${em.sides.every(sd => sd.pick !== null) ? "" : "disabled"}>Banish</button></div>`;
   }
   m.classList.add("on");
 }
@@ -7185,7 +7190,7 @@ $("#em").onclick = e => {
 // Text asking the player to pick a target for an infliction.
 function tgtPrompt(){
   const k = inflKey(play.tgt.id), n = inflName(play.tgt.id);
-  return k === "pacify" ? `Choose a character to Pacify (Attack 0, +5 Health for a turn).` : k === "submerge" ? `Choose one of YOUR characters to submerge for 3 turns.` : k === "deep-freeze" ? (play.tgt.first ? `Now choose one of YOUR characters: it freezes too.` : `Choose an ENEMY character to freeze (then one of yours).`) : k === "indoctrinate" ? (play.tgt.first ? `Choose an enemy character that costs the same or more to steal it.` : `Choose one of YOUR characters to sacrifice.`) : k === "hypnotize" ? `Choose an ENEMY character to Hypnotize (draw cards equal to its Attack).` : k === "burn" ? `Choose a character to Burn (then pick which attached card goes back to its owner's hand).` : k === "just-say-no" ? `Choose a character: its attachments and a copy of it go to your hand.` : `Choose a character to afflict with ${n}.`;
+  return k === "pacify" ? `Choose a character to Pacify (Attack 0, +5 Health for a turn).` : k === "submerge" ? `Choose one of YOUR characters to submerge for 3 turns.` : k === "deep-freeze" ? (play.tgt.first ? `Now choose one of YOUR characters: it freezes too.` : `Choose an ENEMY character to freeze (then one of yours).`) : k === "indoctrinate" ? (play.tgt.first ? `Choose an enemy character that costs at least ${costSay(play.tgt.first.id)} to steal it.` : `Choose one of YOUR characters to sacrifice.`) : k === "hypnotize" ? `Choose an ENEMY character to Hypnotize (draw cards equal to its Attack).` : k === "burn" ? `Choose a character to Burn (then pick which attached card goes back to its owner's hand).` : k === "just-say-no" ? `Choose a character: its attachments and a copy of it go to your hand.` : `Choose a character to afflict with ${n}.`;
 }
 
 // Opposing characters that can be targeted.
@@ -7206,7 +7211,7 @@ function tgtOk(e, own){
   if (k === "pacify") return !hasInf(e, "pacify");
   if (k === "submerge") return own && !isSub(e);
   if (k === "deep-freeze") return play.tgt.first ? own : !own;
-  if (k === "indoctrinate") return play.tgt.first ? (!own && cardCost(e.id) >= cardCost(play.tgt.first.id)) : (own && oppChars().some(o => !isSub(o.e) && cardCost(o.e.id) >= cardCost(e.id)));
+  if (k === "indoctrinate") return play.tgt.first ? (!own && costGE(e.id, play.tgt.first.id)) : (own && oppChars().some(o => !isSub(o.e) && costGE(o.e.id, e.id)));
   if (k === "hypnotize") return !own;
   if (k === "cleanse" && !(e.cond || []).length) return false;
   if (k === "burn" && !e.att.some(a => byId[a] && ["enchantment","prescription"].includes(byId[a].type))) return false;
@@ -7218,7 +7223,7 @@ function tgtOk(e, own){
 function tgtAny(id){
   const kk = inflKey(id), myC = play.inplay.filter(e => gOf(e.id) === "character" && !e.dying);
   if (kk === "deep-freeze") return oppChars().some(o => !isSub(o.e)) && myC.length > 0;
-  if (kk === "indoctrinate") return myC.some(e => oppChars().some(o => !isSub(o.e) && cardCost(o.e.id) >= cardCost(e.id)));
+  if (kk === "indoctrinate") return myC.some(e => oppChars().some(o => !isSub(o.e) && costGE(o.e.id, e.id)));
   const sv = play.tgt; play.tgt = { id };
   try { return play.inplay.some(e => tgtOk(e, true)) || oppChars().some(o => tgtOk(o.e, false)); } finally { play.tgt = sv; }
 }
@@ -8899,7 +8904,7 @@ function applyCmd2(from, cmd){
   if (cmd.k === "flipoff"){ play.flp = false; renderPlay(); return; }
   if (cmd.k === "grnoff"){ play.grn = false; renderPlay(); return; }
   if (bnFoil(cmd)){ renderPlay(); return; }
-  if (cmd.k === "bndmg"){ if (ent && !ent.dying && gOf(ent.id) === "character"){ ent.dmg = (ent.dmg || 0) + (+cmd.n || 1); if ((effOf(ent).health || 0) <= 0) startDeath(ent, true); } renderPlay(); return; }
+  if (cmd.k === "bndmg"){ if (ent && !ent.dying && gOf(ent.id) === "character"){ ent.dmg = (ent.dmg || 0) + (+cmd.n || 1) + (ent.rend || 0); ent.rend = 0; if ((effOf(ent).health || 0) <= 0) startDeath(ent, true); } renderPlay(); return; }
   if (cmd.k === "gc"){ if (ent){ CONDFOE = true; try { giveConds(ent, (cmd.n || []).filter(x => CONDS.includes(x)).slice(0, 4), cmd.why || "Condition"); } finally { CONDFOE = false; } } renderPlay(); return; }
   if (cmd.k === "indoc"){
     if (ent && gOf(ent.id) === "character" && !ent.dying){ play.inplay.splice(play.inplay.indexOf(ent), 1); ent.att.forEach(a => { unhost(ent, a); pushDiscard(a); }); dropInf(ent); sendCmd(from, { k: "indocr", id: ent.id }); toast("Indoctrinate", `${who} stole your ${byId[ent.id].name}.`, "info"); }
@@ -10427,7 +10432,7 @@ function aiThink(){
     if (t && (withField(S1.o, () => effOf(t)).attack || 0) >= 2) plan.extra.push({ k: "infl", id: "infliction-hypnotize", tuid: t.uid, own: false });
   }
   if (hasCard("envision-retaliate")){
-    const top = b => Math.max(0, ...aiChars(b).map(e => retCost(e.id)));
+    const top = b => Math.max(0, ...aiChars(b).map(e => (+byId[e.id].blood_cost || 0) + 10 * (+byId[e.id].dry_blood_cost || 0)));   // only how much the AI minds losing it
     if (top(S1.o) >= top(S1.p.inplay) + 3) plan.extra.push({ k: "env", id: "envision-retaliate" });
   }
   aiTools(S1, plan, t0 + budget + 1200);
@@ -12908,6 +12913,11 @@ body.vfx .tlrev .tlr-rays,body.vfx .tlrev .tlr-ring,body.vfx .tlrev:not(.tav) .t
 .bmod.mid{transform-origin:50% 82%}
 
 .zme.ztal i{overflow:visible}.zme.ztal .tlart{position:relative;display:block;width:34px;height:34px}.zme.ztal .tlart>*{position:absolute;inset:0;width:100%;height:100%}
+
+/* the folded hand sits higher and a little wider, so every card's cost can be read */
+.arena .acenter .hand:not(.open){transform:translateY(-58px) scale(.66)}
+.arena .acenter .hand:not(.open)>.c+.c{margin-left:-66px!important}
+.dtok{display:inline-block;white-space:nowrap;margin-left:5px;font-size:.92em;color:#e6dcc4}
 /* ---------- end of the game: a page on a desk ---------- */
 #endhold .scoreov{background:#040101!important;padding:0!important;overflow:hidden!important;display:block;gap:0;animation:none}
 #endhold .es{position:absolute;left:50%;top:50%;width:1920px;height:1080px;margin:-540px 0 0 -960px;transform:scale(var(--es,1));animation:esin .9s ease-out both}
@@ -13413,11 +13423,11 @@ function genMap(act, rnd){
     rows.push(ids);
   }
   // Patrons are rare, like mini-bosses: two fixed stops per act (a choice of patron each time), plus a small chance anywhere else.
-  // Everything else is for building the deck: Respite is the most common stop, then the Observer, Sorcerer and Apothecary; Gamble is the rarest.
+  // Everything else is for building the deck: Observer, Sorcerer and Apothecary, then Respite; Gamble is the rarest.
   const PATRON_ROWS = [3, 7];
   const pickType = (rr, noPatron) => {
     const t = rnd() * (noPatron ? .90 : 1);
-    return t < .06 ? "patron" : t < .46 ? "respite" : t < .62 ? "observer" : t < .76 ? "sorcerer" : t < .90 ? "apothecary" : "gamble";
+    return t < .06 ? "patron" : t < .24 ? "respite" : t < .45 ? "observer" : t < .67 ? "sorcerer" : t < .88 ? "apothecary" : "gamble";
   };
   rows.forEach((ids, r) => {
     ids.forEach(id => { nodes[id].type = PATRON_ROWS.includes(r) ? "patron" : pickType(r, r === 0 || r === F - 1); });
@@ -13425,8 +13435,21 @@ function genMap(act, rnd){
       const k = (rnd() * ids.length) | 0; nodes[ids[k]].type = "respite";
     }
     // every row of the map offers something to build with: never a row with nothing but patrons, except the fixed patron rows
-    if (!PATRON_ROWS.includes(r) && ids.every(id => nodes[id].type === "patron")) nodes[ids[0]].type = "respite";
+    if (!PATRON_ROWS.includes(r) && ids.every(id => nodes[id].type === "patron")) nodes[ids[0]].type = "observer";
   });
+  // Respites are spread out: one to a row at most, never two rows running, four to an act counting the one before the boss. A row's stops also differ from each other.
+  { let had = 0, prev = false; const other = no => { let t = "respite"; for (let g = 0; g < 40 && (t === "respite" || t === "patron" || no.includes(t)); g++) t = pickType(0, false); return t === "respite" || t === "patron" ? ["observer", "sorcerer", "apothecary"].find(x => !no.includes(x)) || "observer" : t; };
+    rows.forEach((ids, r) => {
+      if (PATRON_ROWS.includes(r)){ return; }
+      const last = r === F - 1, seen = []; let here = false;
+      (last ? ids.slice().sort((a, b) => (nodes[b].type === "respite") - (nodes[a].type === "respite")) : ids).forEach(id => {
+        const N = nodes[id];
+        if (N.type === "respite" && !(last && !here) && (last || here || prev || r === F - 2 || had >= 3)) N.type = other(seen);
+        else if (seen.includes(N.type)) N.type = other(seen);
+        if (N.type === "respite"){ here = true; had++; } seen.push(N.type);
+      });
+      prev = here;
+    }); }
   nodes.S = { id: "S", r: -1, x: 650, y: 2690, type: "start" };
   nodes.B = { id: "B", r: F, x: 650, y: 300, type: "boss", seed: (rnd() * 1e9) | 0 };
   const edges = [], E = (a, b) => edges.push([a, b]);
@@ -13520,7 +13543,7 @@ function zoomHTML(c){
   const stars = c.tier ? [1, 2, 3].map(n => `<s class="${n <= c.tier ? "on" : ""}">★</s>`).join("") : "";
   const kind = varKind(c), tag = kind === "eb" ? "Enchanted · Prescribed" : kind === "b" ? "Prescribed" : kind ? "Enchanted" : "";
   const head = `<div class="zmh"><div class="zmnb"><div class="zmn ${c.name.length > 19 ? "sm" : ""}">${esc(c.name)}</div><div class="zmt">${cap(c.type)}${c.pack ? " · Pack" : ""}</div></div><div class="zmst">${stars}</div></div>`;
-  if (c.type !== "character") return `<div class="zmb">${head}<div class="zmbody">${statsHTML(c)}</div></div>`;
+  if (c.type !== "character") return `<div class="zmb">${head}<div class="zmbody"><div class="dxminis">${[["Attack", "attack"], ["Health", "health"], ["Red", "red_points"], ["Green", "green_points"]].map(([l, k]) => { const v = +c[k] || 0; return v ? `<div class="dxmini ${v > 0 ? "up" : "dn"}"><i>${l}</i><b>${v > 0 ? "+" : "−"}${Math.abs(v)}</b></div>` : ""; }).join("")}<div class="dxmini blood"><i>Blood</i><b>${+c.blood_cost || 0}</b></div>${+c.dry_blood_cost ? `<div class="dxmini dry"><i>Token</i><b>${+c.dry_blood_cost}</b></div>` : ""}</div>${statsHTML(c)}</div></div>`;
   let o = c, o0 = c, tid = null; try { o0 = effOf(menuEnt(c.id)); o = asMine(() => { tid = TLN.me; return effOf(menuEnt(c.id)); }) || c; } catch (_) {}
   const plq = (l, v, k) => { const b = Math.max(0, +c[k] || 0); return `<div class="dxplq ${v > b ? "up" : v < b ? "dn" : ""}"><em>${l}</em><b>${v}</b></div>`; };
   const A = Math.max(0, +o.attack || 0), H = Math.max(0, +o.health || 0);
@@ -13637,8 +13660,58 @@ function buildBossDeck(depth){
   for (let g = 0; g < 80 && tot() < MIN_DECK; g++) if (!add(spAll)) break;
   return out;
 }
+// What sets off each talisman. c: how well a character serves it, s: how well any other card does (0 = not at all, 3 = this is what it is for).
+// Talismans that always work (Parasite, Bulwark, Snare, Winter, Pickpocket, Live Wire, Resonance) only lean the deck a little.
+const inEn = (c, ...n) => asArr(c.innate_enchantment).some(x => n.includes(x)), inCo = (c, ...n) => asArr(c.innate_condition).map(cnorm).some(x => !n.length || n.includes(x)), isP = c => c.type === "prescription", oneOf = (c, s) => s.split(" ").some(x => c.id.endsWith("-" + x));
+const adds = (c, ...n) => [...enAdds(c.id), ...asArr(c.condition_add).map(cnorm)].some(x => n.includes(x)), pts = c => (+c.red_points || 0) + (+c.green_points || 0);
+const TALSYN = {
+  parasite: { c: c => (+c.blood_cost || 0) <= 2 ? 1 : 0, s: c => oneOf(c, "infest taste") ? 2 : 0 },
+  venom: { c: c => inCo(c, "Venom") ? 3 : 0, s: c => oneOf(c, "clone plague contaminate taste") ? 2 : 0 },
+  poison: { c: c => inCo(c, "Poison") ? 3 : 0, s: c => oneOf(c, "clone adrenaline swift") ? 2 : 0 },
+  cleaver: { c: c => inEn(c, "Gruesome") ? 3 : (+c.red_points || 0) >= 2 ? 1 : 0, s: c => adds(c, "Gruesome") ? 3 : adds(c, "Merciless", "Bloodlust") ? 2 : isP(c) && c.red_points > 0 ? 2 : 0 },
+  gravedirt: { c: c => inEn(c, "Undead") ? 3 : (+c.green_points || 0) >= 2 ? 2 : (+c.green_points || 0) ? 1 : 0, s: c => adds(c, "Undead") ? 3 : isP(c) && c.green_points > 0 ? 2 : 0 },
+  strings: { cap: 14, c: () => 0, s: c => oneOf(c, "intimidate submerge pacify reduce learn swap") ? 3 : 0 },
+  anchor: { c: c => inEn(c, "Aquatic") ? 3 : 0, s: c => adds(c, "Aquatic") ? 3 : 0 },
+  pressure: { c: c => inEn(c, "Aquatic") ? 3 : 0, s: c => adds(c, "Aquatic") ? 3 : 0 },
+  riptide: { c: c => inEn(c, "Aquatic") ? 3 : 0, s: c => adds(c, "Aquatic") ? 3 : 0 },
+  winter: { c: c => inCo(c, "Frozen") ? 1 : 0, s: c => oneOf(c, "deep-freeze") ? 2 : 0 },
+  livewire: { c: c => inEn(c, "Conduit") ? 2 : 0, s: c => adds(c, "Conduit") ? 2 : 0 },
+  thunderhead: { c: c => inEn(c, "Conduit") ? 3 : 0, s: c => adds(c, "Conduit") ? 3 : 0 },
+  toolbelt: { cap: 16, c: c => (+c.blood_cost || 0) <= 4 && (+c.health || 0) >= 2 ? 1 : 0, s: c => (isP(c) && !HOST_COND.includes(c.id) || c.type === "enchantment") && (+c.blood_cost || 0) <= 2 ? 3 : isP(c) || c.type === "enchantment" ? 1 : 0 },
+  fossil: { c: c => (inEn(c, "Bloodlust", "Toxic") ? 3 : 0) || (pts(c) >= 3 ? 2 : pts(c) >= 2 ? 1 : 0), s: c => adds(c, "Bloodlust", "Toxic") ? 3 : isP(c) && pts(c) >= 2 ? 2 : 0 },
+  outbreak: { c: c => inCo(c) ? 3 : 0, s: c => oneOf(c, "plague contaminate infest deep-freeze") ? 3 : isP(c) && asArr(c.condition_add).length && !HOST_COND.includes(c.id) ? 3 : 0 },
+  relief: { cap: 6, c: () => 0, s: c => isP(c) && HOST_COND.includes(c.id) && !oneOf(c, "hospital-flip") ? 3 : oneOf(c, "plague") ? 2 : 0 },
+  resonance: { c: c => (+c.blood_cost || 0) <= 3 && (+c.attack || 0) >= 2 ? 2 : 0, s: () => 0 },
+  pickpocket: { c: c => (+c.attack || 0) >= 3 ? 1 : 0, s: c => adds(c, "Merciless", "Swift") ? 1 : 0 },
+  bulwark: { c: c => (+c.health || 0) >= 4 ? 1 : 0, s: () => 0 }, snare: { c: () => 0, s: () => 0 }
+};
+// The innate enchantments that feed a patron's talisman (later acts), so those cards serve it too.
+RG.TALSYN = TALSYN;
+const TALEN = { cleaver: ["Gruesome"], gravedirt: ["Undead"], fossil: ["Bloodlust", "Toxic"], pickpocket: ["Merciless"] };
+function buildPatronDeck(p, depth){
+  const rnd = mulberry(p.seed * 7919 + (Math.min(depth, 12) >> 2)), syn = TALSYN[TAL_ORDER[PATRONS.indexOf(p)]] || { c: () => 0, s: () => 0 };
+  const mix = depth < 3 ? { 1: 8, 2: 6, 3: 1 } : depth < 6 ? { 1: 6, 2: 6, 3: 3 } : depth < 10 ? { 1: 4, 2: 6, 3: 5 } : { 1: 3, 2: 6, 3: 6 };
+  const core = new Set(p.core.map(C)), d = {}, put = id => { d[id] = (d[id] || 0) + 1; };
+  // characters: best servants of the talisman first (two copies), then the patron's own crowd, then anyone
+  const all = cards.filter(c => c.type === "character" && !c.token && (!c.rogue || core.has(c.id) || syn.c(c) >= 3));
+  for (const t of [3, 2, 1]){
+    const T = all.filter(c => c.tier === t).map(c => ({ c, v: syn.c(c), k: syn.c(c) * 2 + (core.has(c.id) ? 2.2 : 0) + rnd() * 1.6 })).sort((a, b) => b.k - a.k); let q = mix[t];
+    for (const x of T){ if (q <= 0) break; if (x.v >= 3) for (let i = 0; i < maxCopies(x.c.id) && q > 0; i++){ put(x.c.id); q--; } }
+    for (const x of T){ if (q <= 0) break; if (!d[x.c.id]){ put(x.c.id); q--; } }
+    for (const x of T){ if (q <= 0) break; if ((d[x.c.id] || 0) < maxCopies(x.c.id)){ put(x.c.id); q--; } }
+  }
+  // everything else: two of each card the talisman wants, two of each of the patron's own tools, and a few extras that fit
+  const sp = cards.filter(c => c.type !== "character" && !c.token && (!c.rogue || p.sp.includes(c.id) || syn.s(c) >= 3)), v = c => syn.s(c); let q = 24;
+  let room = syn.cap || 12; const own = c => p.sp.includes(c.id), two = c => { for (let i = 0; i < 2 && q > 0; i++){ if (v(c) >= 2){ if (room <= 0) return; room--; } put(c.id); q--; } };
+  const L = sp.map(c => ({ c, k: v(c) * 2 + (own(c) ? 1.5 : 0) + rnd() * 1.4 })).sort((a, b) => b.k - a.k);
+  for (const x of L) if (v(x.c) >= 2) two(x.c);
+  for (const x of L) if (own(x.c) && !d[x.c.id]){ for (let i = 0; i < 2 && q > 0; i++){ put(x.c.id); q--; } }
+  for (let g = 0; q > 0 && g < 4000; g++){ const c = sp[(rnd() * sp.length) | 0]; if ((d[c.id] || 0) < 2 && v(c) < 2 && rnd() < .35 + v(c) * .3){ put(c.id); q--; } }
+  return sanitize(d, true);
+}
 function buildDeck(p, depth, boss){
   if (boss) return buildBossDeck(depth);
+  if (PATRONS.includes(p)) return buildPatronDeck(p, depth);
   const rnd = mulberry(p.seed * 7919 + (boss ? depth : Math.min(depth, 12) >> 2));
   const mix = boss ? { 1: 3, 2: 3, 3: 9 } : depth < 3 ? { 1: 8, 2: 6, 3: 1 } : depth < 6 ? { 1: 6, 2: 6, 3: 3 } : depth < 10 ? { 1: 4, 2: 6, 3: 5 } : { 1: 3, 2: 6, 3: 6 };
   const sh = a => { for (let i = a.length - 1; i > 0; i--){ const j = (rnd() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -13692,7 +13765,7 @@ function bindPick(c, have, rnd){
   let t = ids.reduce((a, i) => a + w[i], 0) * rnd(); for (const i of ids){ t -= w[i]; if (t <= 0) return i; } return ids[ids.length - 1];
 }
 const RED_EN = ["Bloodlust", "Adrenaline", "Gruesome"], GREEN_EN = ["Toxic", "Defender", "Undead"], UTIL_EN = { Swift: 1, Shield: 1, Flight: .8, Reach: .8, Parallel: .7, Merciless: .8, Terror: .6 };
-function enchantDeck(deck, bosses, rnd){
+function enchantDeck(deck, bosses, rnd, tal){
   const E = extraRate(bosses); if (!(E > 0)) return deck;
   // what the deck is about: its red / green leaning, and the enchantment cards it carries
   let R = 0, G = 0; const themed = {};
@@ -13706,6 +13779,7 @@ function enchantDeck(deck, bosses, rnd){
     GREEN_EN.forEach(e => w[e] = (c.green_points || 0) * 2 * Math.pow(fg * 2, 2));
     Object.keys(UTIL_EN).forEach(e => w[e] = UTIL_EN[e]);
     Object.keys(themed).forEach(e => { if (w[e] != null) w[e] += 4 * themed[e]; });
+    (TALEN[tal] || []).forEach(e => { if (e === "Merciless" || (e === "Toxic" || e === "Undead" ? c.green_points : c.red_points) > 0) w[e] = (w[e] || 0) + 8; });
     Object.keys(w).forEach(e => { if ((!STACKS.has(e) && have.includes(e)) || (ENX[e] && have.includes(ENX[e]))) w[e] = 0; });
     const names = Object.keys(w).filter(e => w[e] > 0); if (!names.length) return null;
     let t = names.reduce((a, e) => a + w[e], 0) * rnd(); for (const e of names){ t -= w[e]; if (t <= 0) return e; } return names[names.length - 1];
@@ -13729,7 +13803,7 @@ function enchantDeck(deck, bosses, rnd){
 }
 RG.enchantDeck = enchantDeck;
 function beginBattle(n){
-  const st = RG.st, boss = n.type === "boss", p = boss ? BOSS : PATRONS[n.pi], deck = enchantDeck(buildDeck(p, st.depth, boss), st.acts || 0, (boss ? mulberry((Math.random() * 4294967296) | 0) : mulberry((st.seed | 0) + st.depth * 131 + (n.pi || 0) * 17 + 5)));
+  const st = RG.st, boss = n.type === "boss", p = boss ? BOSS : PATRONS[n.pi], deck = enchantDeck(buildDeck(p, st.depth, boss), st.acts || 0, (boss ? mulberry((Math.random() * 4294967296) | 0) : mulberry((st.seed | 0) + st.depth * 131 + (n.pi || 0) * 17 + 5)), boss ? null : TAL_ORDER[n.pi]);
   const tkd = st.tkDef || 0, tal = boss ? "tavern" : TAL_ORDER[n.pi] || null;
   RG.battle = { node: n, boss, deck, p, t0: Date.now(), tal, tn: boss ? tkd + 1 : 0 };
   RG.params = (tal ? "&tal=" + tal + "&tn=" + (boss ? tkd + 1 : 0) : "") + (st.tal ? "&ptal=" + st.tal + "&ptn=" + tkd : "") + "&pd=" + encodeURIComponent(JSON.stringify(deck)) + "&bn=" + [...(st.boons || []), ...(st.curses || [])].join(",") + "&lv=" + lvOf(boss).toFixed(2) + (boss ? "&boss=1" : "") + "&vr=" + encodeURIComponent(JSON.stringify(Object.keys(st.deck).filter(k => k.indexOf("__") > 0)));
@@ -14164,14 +14238,14 @@ function osPager(){
   b.innerHTML = `<button data-a="ospgu" class="${os.r0 <= 0 ? "off" : ""}" aria-label="Previous row">&#9650;</button><span>${os.r0 + 1}&ndash;${Math.min(pg.total, os.r0 + pg.vis)} of ${pg.total} rows</span><button data-a="ospgd" class="${os.r0 >= mx ? "off" : ""}" aria-label="Next row">&#9660;</button>`;
 }
 function osPage(d){ const os = RG.os; if (!os || os.busy || !os.lay.pg) return; const o = os.r0 || 0; os.r0 = o + d; osPlace(); }
-const sacBlood = ids => ids.reduce((t, id) => t + dupCost(id), 0);
+const sacBlood = ids => ids.reduce((t, id) => { const c = byId[id]; return t + (c ? (+c.blood_cost || 0) : 0); }, 0);
 const sacDry = ids => ids.reduce((t, id) => { const c = byId[id]; return t + (c ? (+c.dry_blood_cost || 0) : 0); }, 0);
-const dupCost = id => { const c = byId[id]; return c ? (+c.blood_cost || 0) : 0; };
+const dupHTML = id => { const c = byId[id] || {}, b = +c.blood_cost || 0, k = +c.dry_blood_cost || 0; return (b || !k ? dropsHTML(b) : "") + (k ? `<span class="dtok">${b ? "+ " : ""}${k} Token${k === 1 ? "" : "s"}</span>` : ""); };
 const dropsHTML = n => n > 0 ? `<span class="drops">${'<svg viewBox="0 0 40 56"><path d="M20 3C20 3 5 24 5 37a15 15 0 0 0 30 0C35 24 20 3 20 3Z"/></svg>'.repeat(Math.min(n, 8))}${n > 8 ? "+" : ""}</span>` : `<span class="drops none">no blood</span>`;
-// Can card j be burned to pay for copying the pinned original? It must cost at least as much blood, and you must keep a character.
+// Can card j be burned to pay for copying the pinned original? It must cost at least as much Blood and at least as many Tokens, and you must keep a character.
 function dupOk(j){
   const os = RG.os, s = os && os.pins[0]; if (s == null || j === s) return false;
-  const sid = os.row[s], id = os.row[j]; if (dupCost(id) < dupCost(sid)) return false;
+  const sid = os.row[s], id = os.row[j]; if (!costGE(id, sid)) return false;
   return nCards("character") + (isChar(sid) ? 1 : 0) - (isChar(id) ? 1 : 0) >= 1;
 }
 function dupInfo(){
@@ -14180,10 +14254,10 @@ function dupInfo(){
   const dsa = $r("#dsa"), dsb = $r("#dsb"), dsm = $r("#dsm");
   if (dsa){ dsa.classList.toggle("act", !a); dsa.classList.toggle("fill", !!a); }
   if (dsb){ dsb.classList.toggle("act", !!a && !b); dsb.classList.toggle("fill", !!b); }
-  if (dsm) dsm.innerHTML = a ? `<b>&le;</b>${dropsHTML(dupCost(a))}` : "";
+  if (dsm) dsm.innerHTML = a ? `<b>&le;</b>${dupHTML(a)}` : "";
   if (!a) return step(1) + `Pin the card you want a second copy of.<br><span class="dim">Then pay for it with another card.</span>`;
   const n = os.row.reduce((t, _, j) => t + (dupOk(j) ? 1 : 0), 0);
-  if (!b) return step(2) + `<b>${esc(byId[a].name)}</b> costs ${dropsHTML(dupCost(a))}<br>Burn a card worth <b>${dupCost(a)}</b> blood or more. <span class="dim">${n} qualif${n === 1 ? "ies" : "y"}.</span>`;
+  if (!b) return step(2) + `<b>${esc(byId[a].name)}</b> costs ${dupHTML(a)}<br>Burn a card that costs at least <b>${costSay(a)}</b>. <span class="dim">${n} qualif${n === 1 ? "ies" : "y"}.</span>`;
   return step(2) + `<b>${esc(byId[a].name)}</b> will be copied.<br><b class="burn">${esc(byId[b].name)}</b> will burn.`;
 }
 function osClick(i){
@@ -14195,7 +14269,7 @@ function osClick(i){
       if (!os.row.some((_, j) => { os.pins = [i]; const ok = dupOk(j); os.pins = []; return ok; })){ os.msg = "Nothing else in your deck is worth enough to pay for that."; return osInfo(); }
       os.pins = [i];
     } else {
-      if (!dupOk(i)){ os.msg = dupCost(id) < dupCost(os.row[os.pins[0]]) ? "That card is worth less blood than the original. It will not do." : "You must keep at least 1 character."; return osInfo(); }
+      if (!dupOk(i)){ os.msg = !costGE(id, os.row[os.pins[0]]) ? `That will not do. It must cost at least ${costSay(os.row[os.pins[0]])}.` : "You must keep at least 1 character."; return osInfo(); }
       os.pins = [os.pins[0], i];
     }
     os.msg = ""; osPlace(); osInfo(); osBtn(); return;
