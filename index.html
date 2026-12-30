@@ -10228,7 +10228,7 @@ function aiPressure(att, def){
 // Value of the cards in hand.
 function aiHandVal(S){
   let v = 0;
-  S.p.hand.forEach(id => { const c = byId[id]; if (!c) return; v += AIW.handBase + AIW.handCost * ((+c.blood_cost || 0) + (c.type === "character" ? (+c.dry_blood_cost || 0) * 2 : 0)); });
+  S.p.hand.forEach(id => { const c = byId[id]; if (!c) return; v += AIW.handBase + AIW.handCost / (1 + tkFelled()) * ((+c.blood_cost || 0) + (c.type === "character" ? (+c.dry_blood_cost || 0) * 2 : 0)); });
   return v;
 }
 
@@ -10238,7 +10238,8 @@ function aiStatic(S){
   let v = 0;
   P.forEach(e => { v += aiEntVal(e, P); });
   O.forEach(e => { v -= aiEntVal(e, O); });
-  v += ((S.p.blood || 0) + (S.p.dryCur || 0) * 0.9) * AIW.blood / Math.sqrt(aiAggr());
+  { const inc = 1 + tkFelled(), top = Math.max(0, ...S.p.hand.map(id => (byId[id] && !isUlt(id)) ? (+byId[id].blood_cost || 0) : 0)), keep = Math.max(1, top - inc + 1), bl = S.p.blood || 0, ef = inc > 1 ? Math.min(bl, keep) + 0.1 * Math.max(0, bl - keep) : bl;
+    v += (ef + (S.p.dryCur || 0) * 0.9) * AIW.blood / Math.sqrt(aiAggr()) / inc; }
   v += (S.p.dryMax || 0) * AIW.dryMax;
   const needTok = S.p.hand.some(id => (+byId[id].dry_blood_cost || 0) > 0) || S.p.pile.character.some(id => (+byId[id].dry_blood_cost || 0) > 0);
   v += (S.p.dry || 0) * (needTok ? 1.8 : 0.5);
