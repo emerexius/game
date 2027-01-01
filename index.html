@@ -2639,46 +2639,58 @@ body.sacing #rgzoom{display:none!important}
 .dr-tr b{display:block;font:400 28px "Prescription Display","GFS Baskerville",serif;letter-spacing:.06em;color:#f4deb0}
 .dr-tr p{margin:4px 0 0;font:400 20px/1.3 "GFS Baskerville",serif;color:#d8c4a0}
 .dr-pd{margin-top:14px;text-align:right}
-/* Dore's ledger: the best run, its deck, and the talismans */
-.dr-pan.led{left:636px;top:14px;width:1262px;height:690px}
-.lg-bk{position:absolute;left:0;top:0;width:1262px;height:650px;background:url(art/ui/char.webp) 0 0/100% 100% no-repeat;filter:drop-shadow(0 20px 26px rgba(0,0,0,.85));transform-origin:50% 100%}
-.dr-pan.led.fresh .lg-bk{animation:lgin .75s cubic-bezier(.2,.8,.25,1) both}
+/* Dore's ledger: one page */
+.dr-pan.led{left:1010px;top:12px;width:760px;height:690px}
+.dr-pan.led.fresh .lg-pg{animation:lgin .75s cubic-bezier(.2,.8,.25,1) both}
 @keyframes lgin{0%{transform:translateY(-760px) rotate(-3deg)}72%{transform:translateY(9px) rotate(.5deg)}100%{transform:none}}
-.lg-pg{position:absolute;top:10px;width:620px;height:630px;background:url(art/ui/end_page.webp) 0 0/100% 100% no-repeat;color:#2a1307;box-sizing:border-box;padding:58px 62px 40px 74px;filter:brightness(1.16) contrast(.97)}
-.lg-pg.l{left:14px}.lg-pg.r{left:628px;transform:scaleX(1);background-image:none;padding:58px 72px 40px 64px}
-.lg-pg.r::before{content:"";position:absolute;inset:0;background:url(art/ui/end_page.webp) 0 0/100% 100% no-repeat;transform:scale(-1,-1);z-index:-1}
-.lg-pg.l::after,.lg-pg.r::after{content:"";position:absolute;top:10px;bottom:10px;width:120px;pointer-events:none}
-.lg-pg.l::after{right:8px;background:linear-gradient(90deg,transparent,rgba(24,8,2,.55))}.lg-pg.r::after{left:8px;background:linear-gradient(270deg,transparent,rgba(24,8,2,.55))}
-.lg-h{font:400 42px/1 "Prescription Display","GFS Baskerville",serif;letter-spacing:.05em;color:#260e05;margin:0;white-space:nowrap}
-.lg-h2{font:400 27px/1 "Prescription Display","GFS Baskerville",serif;letter-spacing:.04em;color:#3a1608;margin:0 0 9px;padding-bottom:6px;border-bottom:2px solid rgba(50,18,6,.5);border-radius:40% 60% 50% 50%/0 0 6px 4px}
-.lg-sub{font:italic 22px/1.25 "Prescription Display","GFS Baskerville",serif;color:#54270f;margin:7px 0 12px}
-.lg-tk{display:flex;align-items:center;gap:18px;height:82px;margin-bottom:8px}
-.lg-tk em{font:400 24px/1.05 "Prescription Display",serif;font-style:normal;color:#3a1608;flex:0 0 150px}
+.lg-pg{position:absolute;left:0;top:0;width:760px;height:640px;color:#2a1307;box-sizing:border-box;padding:50px 80px 40px 84px;transform-origin:50% 100%}
+.lg-pg::before{content:"";position:absolute;inset:0;background:url(art/ui/end_page.webp) 0 0/100% 100% no-repeat;z-index:-1;filter:brightness(1.16) contrast(.97) drop-shadow(0 18px 24px rgba(0,0,0,.85))}
+.lg-pg::after{content:"";position:absolute;inset:26px 34px 30px;z-index:-1;background:radial-gradient(closest-side,rgba(206,148,80,.80),rgba(206,148,80,.62) 62%,rgba(206,148,80,0));pointer-events:none}   /* the creases go quiet behind the writing */
+.lg-h{font:400 50px/1 "Prescription Display","GFS Baskerville",serif;letter-spacing:.05em;color:#260e05;margin:0;white-space:nowrap}
+.lg-h2{font:400 29px/1 "Prescription Display","GFS Baskerville",serif;letter-spacing:.04em;color:#3a1608;margin:0 0 9px;padding-bottom:6px;border-bottom:2px solid rgba(50,18,6,.5);border-radius:40% 60% 50% 50%/0 0 6px 4px}
+.lg-sub{font:italic 25px/1.25 "Prescription Display","GFS Baskerville",serif;color:#45200b;margin:6px 0 10px}
+.lg-tk{display:flex;align-items:center;gap:18px;height:78px;margin-bottom:4px}
+.lg-tk em{font:400 27px/1.05 "Prescription Display",serif;font-style:normal;color:#3a1608;flex:0 0 166px}
 .lg-tk svg{height:74px;flex:0 1 auto;max-width:290px;overflow:visible}.lg-tk svg path{fill:#6e1009;opacity:.93}
 .lg-tk b{font:400 54px/1 "Prescription Display",serif;color:#6e1009;margin-left:2px}
-.lg-st{display:grid;grid-template-columns:1fr 1fr;column-gap:26px}
-.lg-st div{display:flex;align-items:baseline;gap:8px;height:43px;font:400 20px/1 "Prescription Text","GFS Baskerville",serif;color:#43200d;white-space:nowrap}
+.lg-st{display:grid;grid-template-columns:1fr 1fr;column-gap:34px;margin-bottom:10px}
+.lg-st div{display:flex;align-items:baseline;gap:8px;height:42px;font:400 23px/1 "Prescription Text","GFS Baskerville",serif;color:#2e1206;white-space:nowrap}
 .lg-st i{flex:1;border-bottom:2px dotted rgba(60,24,8,.45);transform:translateY(-3px)}
-.lg-st b{font:400 28px/1 "Prescription Display",serif;color:#260e05}
-.lg-rd{display:flex;align-items:center;min-height:38px;margin-bottom:2px}
-.lg-rd em{flex:0 0 58px;font:italic 22px "Prescription Display",serif;color:#43200d}
-.lg-rd span{position:relative;flex:0 1 36px;min-width:0;height:36px;margin-right:4px}
-.lg-rd img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 1px 1px rgba(30,8,0,.6))}
-.lg-rd span.x::after{content:"";position:absolute;inset:-5px;background:#7a0d06;clip-path:polygon(8% 0,50% 40%,90% 3%,100% 14%,60% 50%,97% 92%,86% 100%,49% 61%,11% 98%,2% 87%,40% 51%,0 9%)}
-.lg-hs{display:flex;justify-content:space-between;margin-bottom:10px}
-.lg-hs>div{width:150px;text-align:center;font:400 18px/1.15 "Prescription Text",serif;color:#43200d}
-.lg-hs .rgc{width:106px;margin:0 auto 6px}.lg-hs b{display:block;font:400 19px/1.05 "Prescription Display",serif;color:#260e05;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lg .rgc img,.lg-hs .rgc img{width:100%;display:block}
-.lg-cr{display:flex;gap:16px}.lg-cr .ta{flex:0 0 76px;height:76px}.lg-cr p{margin:0;font:400 20px/1.28 "Prescription Text",serif;color:#43200d}.lg-cr p b{font:400 23px "Prescription Display",serif;color:#260e05}.lg-cr p u{text-decoration:none;color:#7a0d06}
-.lg-dk{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;justify-content:flex-start}.lg-dk .rgc{width:var(--w);filter:drop-shadow(0 2px 3px rgba(20,6,0,.7))}
-.lg-no{font:italic 27px/1.35 "Prescription Display",serif;color:#54270f;margin-top:30px}
-.lg-tb{position:absolute;left:436px;right:20px;top:636px;display:flex;gap:10px;justify-content:flex-end}
+.lg-st b{font:400 32px/1 "Prescription Display",serif;color:#260e05}
+.lg-hs{display:flex;justify-content:center;gap:10px;margin-top:10px}
+.lg-hs>div{flex:0 1 188px;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;font:400 20px/1.15 "Prescription Text",serif;color:#2e1206}.lg-hs p{margin:0;max-width:100%}
+.lg-hs .rgc{width:98px;margin:0 auto 5px}.lg-hs .rgc img{width:100%;display:block}.lg-hs b{display:block;font:400 21px/1.05 "Prescription Display",serif;color:#260e05;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg-dk{display:flex;flex-wrap:wrap;gap:7px;height:478px;align-content:center;justify-content:center}.lg-dk .rgc{width:var(--w);filter:drop-shadow(0 2px 3px rgba(20,6,0,.7))}
+.lg-no{font:italic 27px/1.35 "Prescription Display",serif;color:#45200b;margin-top:30px}
+.lg-tb{position:absolute;left:0;right:40px;top:634px;display:flex;gap:10px;justify-content:flex-end}
 .lg-tb button{appearance:none;border:0;cursor:pointer;height:52px;padding:8px 26px 4px;background:url(art/ui/cloth.webp) 0 0/100% 100% no-repeat;font:400 25px/1 "Prescription Display","GFS Baskerville",serif;letter-spacing:.05em;color:#e9c795;text-shadow:0 2px 0 #1a0402;filter:brightness(.62) saturate(.75);transition:filter .2s,transform .2s}
-.lg-tb button:hover{filter:brightness(.9)}.lg-tb button.on{filter:brightness(1.12);transform:translateY(5px)}
-.led .lg-ts{height:480px;overflow:auto;margin-right:-14px;padding-right:10px;scrollbar-width:thin;scrollbar-color:#5a2a10 transparent}
-.led .dr-tr{padding:7px 10px;gap:14px}.led .dr-tr .tk{flex:0 0 78px;height:78px}.led .dr-tr b{color:#260e05;font-size:25px}.led .dr-tr p{color:#43200d;font:400 18px/1.25 "Prescription Text",serif;margin-top:2px}
-.led .dr-tr:hover{background:rgba(90,30,6,.12)}.led .dr-tr.on{border-color:#7a0d06;background:rgba(122,13,6,.12);box-shadow:none}
+.lg-tb button:hover{filter:brightness(.95)}.lg-tb button{filter:brightness(.78) saturate(.85)}.lg-tb button.hot{animation:lghot 1.6s ease-in-out infinite}@keyframes lghot{50%{filter:brightness(1.35) drop-shadow(0 0 14px rgba(255,150,50,.8))}}
 .lg-new{color:#ffcf86}
+/* the talisman room */
+.dr-sc{position:absolute;inset:0;transform-origin:540px 470px;transition:transform .9s cubic-bezier(.5,0,.3,1)}
+.dr.room .dr-sc{transform:scale(1.75)}
+.dr.room .dr-hs{pointer-events:none}.dr.room .dr-hs i,.dr.room .dr-hs::after{opacity:0!important;animation:none!important}.dr.room .dr-back{opacity:0;pointer-events:none}
+.tsh{position:absolute;inset:0;z-index:40;background:#060201;opacity:0;transform:scale(.93);transform-origin:620px 540px;box-shadow:0 0 120px 110px #060201;transition:opacity .5s ease .28s,transform .9s cubic-bezier(.3,0,.25,1);overflow:hidden;pointer-events:none}
+.dr.room .tsh{opacity:1;transform:none;pointer-events:auto}.dr:not(.room) .tsh{transition-delay:0s}
+.tsh-b{position:absolute;inset:0;will-change:transform}.tsh-b>img{position:absolute;left:-30px;top:-17px;width:1980px;height:1114px;max-width:none}
+.tsh-s{position:absolute;width:164px;height:164px;margin:-82px 0 0 -82px;border-radius:50%;cursor:default}
+.tsh-s.has{cursor:pointer}
+.tsh-s .tlart{position:absolute;inset:0;transition:transform .22s cubic-bezier(.3,1.5,.5,1);filter:sepia(.34) brightness(1.02) drop-shadow(0 9px 5px rgba(0,0,0,.85))}
+.tsh-s.has:hover .tlart{transform:translateY(-5px) scale(1.06)}
+.tsh-s::before{content:"";position:absolute;inset:7px;border-radius:50%;opacity:0;transition:opacity .25s;box-shadow:0 0 10px 3px rgba(255,232,176,.85),0 0 30px 10px rgba(255,176,66,.8),0 0 62px 20px rgba(255,112,22,.55)}
+.tsh-s.on::before{opacity:1;animation:tshon 2.6s ease-in-out infinite}@keyframes tshon{50%{opacity:.62}}
+.tsh-s:not(.has):hover::before{opacity:.22}
+.tsh-l{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 1500px 1100px at 1080px 260px,rgba(255,150,60,.13),rgba(0,0,0,.06) 55%,rgba(0,0,0,.44) 100%)}
+.tsh-i{position:absolute;left:1386px;top:74px;width:470px;text-align:center;color:#ecd0a4;text-shadow:0 2px 0 #000,0 0 12px #000;font:400 28px/1.32 "Prescription Text","GFS Baskerville",serif}
+.tsh-i h3{margin:0;font:400 52px/1 "Prescription Display","GFS Baskerville",serif;letter-spacing:.04em;color:#ffd9a0;white-space:nowrap}
+.tsh-i em{display:block;margin:12px 0 30px;font:italic 28px/1 "Prescription Display","GFS Baskerville",serif;color:#d3a46c}
+.tsh-i .bg{position:relative;width:300px;height:300px;margin:0 auto 20px;filter:sepia(.2) drop-shadow(0 14px 16px #000)}
+.tsh-i .bg.e{border-radius:50%;background:url(art/dore/dore_room.webp) 0 0/3643px 2050px no-repeat;-webkit-mask:radial-gradient(closest-side,#000 96%,transparent);mask:radial-gradient(closest-side,#000 96%,transparent)}
+.tsh-i b{display:block;font:400 38px/1.1 "Prescription Display","GFS Baskerville",serif;letter-spacing:.03em;color:#ffd9a0}
+.tsh-i i{display:block;margin-top:6px;font:italic 23px/1.2 "Prescription Display","GFS Baskerville",serif;color:#c4945e}
+.tsh-i p{margin:14px 0 0}.tsh-i p.n{margin-top:150px}.tsh-i u{display:block;margin-top:20px;text-decoration:none;font:italic 25px/1.2 "Prescription Display","GFS Baskerville",serif;color:#ffb45a}
+.tsh .tsh-k{position:absolute;left:1386px;width:470px;bottom:46px;text-align:center;font-size:24px}
+@media (prefers-reduced-motion:reduce){.dr-sc,.tsh{transition-duration:.01s}.tsh-s.on::before{animation:none}}
 .lv-wrap{position:absolute;left:160px;right:160px;top:290px;display:flex;gap:70px;align-items:flex-start;justify-content:center}
 .lv-col{flex:1 1 auto;max-width:1050px;text-align:center}.lv-col.sm{flex:0 0 380px}
 .lv-col h3{font:400 36px "Prescription Display","GFS Baskerville",serif;letter-spacing:.1em;color:#f4deb0;margin:0 0 22px;text-shadow:0 2px 0 #000}
@@ -14492,7 +14504,7 @@ function entryScene(){
   store.set("doreRules2", 1);
   const dr = RG.dr = { first, forced, lines, busy: intro0, go: false, typing: false, cur: "", ci: 0, pi: -1, intro: intro0, tm: 0, hide: 0, last: -1, mx: 0, my: 0, tmx: 0, tmy: 0 };
   const imgs = DORE_IMG.map(k => `<img class="dr-ly" id="dr_${k}" src="art/dore/dore_${k === "gob" ? "goblin" : k === "gobb" ? "goblin_blink" : k}.webp" alt="" draggable="false"${k === "gobb" ? ' style="opacity:0"' : ""}>`).join("");
-  view(`<div class="dr${intro0 ? " busy" : ""}" id="dr">${imgs}<div class="dr-dark" id="drdark"></div><div class="dr-glow" id="drglow"></div><div class="dr-vig"></div>
+  view(`<div class="dr${intro0 ? " busy" : ""}" id="dr"><div class="dr-sc">${imgs}<div class="dr-dark" id="drdark"></div><div class="dr-glow" id="drglow"></div><div class="dr-vig"></div></div>
    <div class="dr-shade"></div><div class="dr-hs ent" data-a="drenter"><i>Enter the Tavern &rsaquo;</i></div><div class="dr-hs dor" data-a="drdore"><i>Talk to Dore</i></div>
    <div class="dr-pan" id="drpan"></div>
    <div class="dr-box" id="drbox" data-a="drnext"><div class="dr-name">Dore</div><div class="dr-txt" id="drtxt" aria-live="polite"></div><div class="dr-next" id="drnx">&#9660;</div></div>
@@ -14500,7 +14512,7 @@ function entryScene(){
   const el = $r("#dr"), lys = DORE_IMG.reduce((o, k) => (o[k] = $r("#dr_" + k), o), {}), dk = $r("#drdark"), gl = $r("#drglow");
   const tx = $r("#drtxt"), nx = $r("#drnx"), box = $r("#drbox");
   const move = e => { dr.tmx = (e.clientX / innerWidth - .5) * 2; dr.tmy = (e.clientY / innerHeight - .5) * 2; };
-  const key = e => { if (RG.dr === dr && dr.intro && (e.key === " " || e.key === "Enter")){ e.preventDefault(); e.stopPropagation(); drNext(); } };
+  const key = e => { if (RG.dr === dr && dr.room && e.key === "Escape"){ e.preventDefault(); e.stopImmediatePropagation(); shClose(); return; } if (RG.dr === dr && dr.intro && (e.key === " " || e.key === "Enter")){ e.preventDefault(); e.stopPropagation(); drNext(); } };
   addEventListener("pointermove", move); addEventListener("keydown", key, true);
   dr.off = () => { removeEventListener("pointermove", move); removeEventListener("keydown", key, true); clearTimeout(dr.tm); clearTimeout(dr.hide); };
   // light and parallax
@@ -14518,6 +14530,7 @@ function entryScene(){
       bb = u > 0 && u < 1.1 ? Math.sin(u * 15) * Math.exp(-u * 5.5) * 2.2 : 0; }
     if (lys.gobb) lys.gobb.style.opacity = bo.toFixed(3);
     for (const k of DORE_IMG){ let oy = -dr.my * DORE_D[k] * .6; if (k === "gob" || k === "gobb") oy += Math.sin(t * 1.6) * 3 + bb; lys[k].style.transform = `translate(${(-dr.mx * DORE_D[k]).toFixed(1)}px,${oy.toFixed(1)}px)`; }
+    if (dr.room){ const b = $r('#tshb'), l = $r('#tshl'); if (b) b.style.transform = `translate(${(-dr.mx * 11).toFixed(1)}px,${(-dr.my * 9).toFixed(1)}px)`; if (l) l.style.opacity = (1.12 - .34 * doreFlame(t)).toFixed(3); }
     if (!(fr++ & 1)){
       const f = doreFlame(t), at = `circle at ${DORE_SRC.x}px ${DORE_SRC.y}px`, W = 1920;
       const r1 = W * (.2 + .22 * f), r2 = W * (.8 + .5 * f), a = .78 - .36 * f;
@@ -14600,49 +14613,54 @@ function lgEnd(r){
   if (r.why === "forfeit") return `You walked out on ${foe} in ${at}.`;
   return `You left the table in ${at}.`;
 }
+// One page: how it ended, the Tavernkeepers, four numbers worth bragging about, and the cards that did the work.
 function lgRun(r){
-  const s = r.s, row = (l, v) => `<div>${l}<i></i><b>${v}</b></div>`, date = new Date(r.at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-  const tr = r.tr.map((a, i) => [i + 1, a || []]).filter(x => x[1].length), sh = tr.slice(-3), C = window.BOONX || { B: {}, C: {} }, nms = [...r.bn.map(k => C.B[k] && esc(C.B[k][0])), ...r.cu.map(k => C.C[k] && `<u>${esc(C.C[k][0])}</u>`)].filter(Boolean);
-  const top = r.top.filter(([id, q]) => byId[id] && (q.d || q.k));
-  const L = `<h3 class="lg-h">Your Best Run</h3><div class="lg-sub">${lgEnd(r)}<br>${date}</div>
+  const s = r.s, row = (l, v) => `<div>${l}<i></i><b>${v}</b></div>`, top = r.top.filter(([id, q]) => byId[id] && (q.d || q.k));
+  return `<h3 class="lg-h">Your Best Run</h3><div class="lg-sub">${lgEnd(r)}</div>
    <div class="lg-tk"><em>Tavernkeepers slain</em>${r.tk ? lgTally(r.tk) : ""}<b>${r.tk || "None"}</b></div>
-   <div class="lg-st">${row("Fights won", r.f)}${row("Patrons beaten", Math.max(0, r.f - r.tk))}${row("Damage dealt", lgNum(s.dealt))}${row("Damage taken", lgNum(s.taken))}${row("Kills", lgNum(s.kills))}${row("Characters lost", lgNum(s.lost))}${row("Hardest hit", s.big)}${row("Highest Attack", s.atk.v || 0)}${row("Cards played", lgNum(s.played))}${row("Blood gained", lgNum(s.blood))}${row("Turns", lgNum(s.turns))}${row("Time played", lgTime(s.t))}</div>${r.part ? `<div class="lg-sub" style="font-size:19px">Part of this run was before Dore kept count.</div>` : ""}`;
-  const R = `${sh.length ? `<div class="lg-h2">How far you got</div>` : ""}${sh.map(([a, t], i) => `<div class="lg-rd"><em>Act ${a}</em>${t.map((k, j) => `<span class="${r.why !== "leave" && i === sh.length - 1 && j === t.length - 1 ? "x" : ""}"><img src="${iconUrl(k)}" alt="${esc(NAME[k] || k)}"></span>`).join("")}</div>`).join("")}
-   ${top.length ? `<div class="lg-h2" style="margin-top:12px">Your hardest hitters</div><div class="lg-hs">${top.map(([id, q]) => `<div>${tile(id)}<b>${esc(byId[id].name)}</b>${lgNum(q.d)} damage<br>${q.k} kill${q.k === 1 ? "" : "s"}</div>`).join("")}</div>` : ""}
-   ${r.tal || nms.length ? `<div class="lg-cr">${r.tal && TALIS[r.tal] ? `<div class="ta">${talArt(r.tal, true)}</div>` : ""}<p>${r.tal && TALIS[r.tal] ? `<b>${esc(TALIS[r.tal].n)}</b><br>` : ""}${nms.slice(0, 7).join(", ")}${nms.length > 7 ? ` and ${nms.length - 7} more` : ""}</p></div>` : ""}`;
-  return [L, R];
+   <div class="lg-st">${row("Fights won", r.f)}${row("Damage dealt", lgNum(s.dealt))}${row("Hardest hit", s.big)}${row("Time played", lgTime(s.t))}</div>
+   ${top.length ? `<div class="lg-h2">Your hardest hitters</div><div class="lg-hs">${top.map(([id, q]) => `<div>${tile(id)}<p><b>${esc(byId[id].name)}</b>${lgNum(q.d)} damage</p></div>`).join("")}</div>` : ""}`;
 }
 function lgDeck(r){
   const ids = Object.keys(r.deck).filter(id => byId[id]).sort((a, b) => (isChar(b) - isChar(a)) || cardCmp(byId[a], byId[b])), tot = ids.reduce((t, id) => t + r.deck[id], 0);
-  let w = 118, n = 1; for (; w > 40; w--){ n = Math.floor(492 / (w + 8)) * Math.floor(478 / (w * 1.463 + 8)); if (n * 2 >= ids.length) break; }   // as big as they can be and still all fit on two pages
-  const pg = a => `<div class="lg-dk" style="--w:${w}px">${a.map(id => tile(id, { n: r.deck[id] })).join("")}</div>`;
-  return [`<div class="lg-h2">The deck you carried, ${tot} cards</div>${pg(ids.slice(0, n))}`, `<div class="lg-h2">&nbsp;</div>${pg(ids.slice(n, n * 2))}`];
-}
-function lgTals(){
-  const kept = talKept(), eq = talEquipped(), sv = TLN.nMe; TLN.nMe = 0;
-  const it = id => `<div class="dr-tr${id === eq ? " on" : ""}" data-a="drtal" data-id="${id}"><div class="tk">${talArt(id, true)}</div><div><b>${esc(TALIS[id].n)}</b><p>${esc(talText(id, "me"))}</p></div></div>`, h = Math.max(5, Math.ceil(kept.length / 2));
-  const o = [`<div class="lg-h2">Your talismans</div><div class="lg-sub" style="margin-top:0">${eq ? "Equipped: " + esc(TALIS[eq].n) : "Nothing equipped. Choose one to start your run with."}</div><div class="lg-ts" style="height:400px">${kept.slice(0, h).map(it).join("")}</div>`, `<div class="lg-ts" style="height:490px">${kept.slice(h).map(it).join("")}</div>`];
-  TLN.nMe = sv; return o;
+  let w = 112; for (; w > 30; w--) if (Math.floor(603 / (w + 7)) * Math.floor(485 / (w * 1.463 + 7)) >= ids.length) break;   // as big as they can be and still all fit on the page
+  return `<div class="lg-h2">The deck you carried, ${tot} cards</div><div class="lg-dk" style="--w:${w}px">${ids.map(id => tile(id, { n: r.deck[id] })).join("")}</div>`;
 }
 function drPanel(tab){
   const dr = RG.dr, pan = $r("#drpan"); if (!dr || !pan) return;
-  const kept = talKept(), r = store.get("bestRun"), ok = !!(r && r.s && r.deck), was = pan.classList.contains("on"); if (ok){ Object.keys(r.deck).forEach(rgEnsure); (r.top || []).forEach(x => rgEnsure(x[0])); }
-  tab = dr.tab = tab || dr.tab || "run"; if ((tab === "deck" && !ok) || (tab === "tal" && !kept.length)) tab = dr.tab = "run";
-  const sc0 = [...pan.querySelectorAll(".lg-ts")].map(e => e.scrollTop), n = +store.get("runCount") || 0;
-  const [L, R] = tab === "tal" ? lgTals() : !ok ? [`<h3 class="lg-h">Your Best Run</h3><div class="lg-no">Nothing is written here yet. Finish a run in the Tavern and it will be.</div>`, ""] : tab === "deck" ? lgDeck(r) : lgRun(r);
-  const bt = (k, t) => `<button class="${tab === k ? "on" : ""}" data-a="drtab" data-k="${k}">${t}</button>`;
-  pan.innerHTML = `<div class="lg-bk"><div class="lg-pg l">${L}</div><div class="lg-pg r">${R}</div></div><div class="lg-tb">${bt("run", "Best run")}${ok ? bt("deck", "Deck") : ""}${kept.length ? bt("tal", "Talismans") : ""}<button data-a="drdone">Done</button></div>`;
-  pan.querySelectorAll(".lg-ts").forEach((e, i) => { e.scrollTop = sc0[i] || 0; });
+  const r = store.get("bestRun"), ok = !!(r && r.s && r.deck), was = pan.classList.contains("on"); if (ok){ Object.keys(r.deck).forEach(rgEnsure); (r.top || []).forEach(x => rgEnsure(x[0])); }
+  tab = dr.tab = tab === "deck" && ok ? "deck" : "run";
+  pan.innerHTML = `<div class="lg-pg">${!ok ? `<h3 class="lg-h">Your Best Run</h3><div class="lg-no">Nothing is written here yet. Finish a run in the Tavern and it will be.</div>` : tab === "deck" ? lgDeck(r) : lgRun(r)}</div><div class="lg-tb">${ok ? `<button data-a="drtab" data-k="${tab === "deck" ? "run" : "deck"}">${tab === "deck" ? "Best run" : "Deck"}</button>` : ""}<button class="${dr.hot ? "hot" : ""}" data-a="drroom">Talismans</button><button data-a="drdone">Done</button></div>`;
   pan.classList.add("led", "on"); pan.classList.toggle("fresh", !was); const d = $r("#dr"); if (d) d.classList.add("pan");
 }
+/* ---------- the talisman room: the shelf behind Dore, up close ---------- */
+// Twenty hollows, one for each patron's talisman, in the order the patrons are listed. The ones you have kept sit in theirs.
+const SHELF = [[181,232],[397,228],[613,223],[829,219],[1045,216],[181,464],[397,466],[613,470],[829,475],[1045,477],[181,711],[397,706],[613,701],[829,697],[1045,694],[181,932],[397,934],[613,938],[829,942],[1045,943]];
+function shInfo(id){
+  const dr = RG.dr, box = $r("#tshi"); if (!dr || !box) return; const kept = talKept(), eq = talEquipped(); id = id || eq || ""; if (box.dataset.k === id + "|" + eq) return; box.dataset.k = id + "|" + eq;
+  const has = kept.includes(id), t = TALIS[id], i = TAL_ORDER.indexOf(id), sv = TLN.nMe; TLN.nMe = 0;
+  box.innerHTML = `<h3>Your Talismans</h3><em>${kept.length} of ${TAL_ORDER.length} collected</em>` + (!id ? `<p class="n">${kept.length ? "Nothing equipped. Choose one to start your run with." : "The shelf is empty. Win a talisman from a patron, then leave the Tavern with it."}</p>`
+    : has ? `<div class="bg">${talArt(id, true)}</div><b>${esc(t.n)}</b><i>Taken from ${esc(t.by)}</i><p>${esc(talText(id, "me"))}</p><u>${id === eq ? "Equipped. Click it again to put it back." : "Click it to equip it."}</u>`
+    : `<div class="bg e" style="background-position:${-(SHELF[i][0] + 30) * 1.84 + 150}px ${-(SHELF[i][1] + 17) * 1.84 + 150}px"></div><b>Empty</b><p>${esc(t.by)} carries the one that goes here.</p>`);
+  TLN.nMe = sv;
+}
+function shMarks(){ const kept = talKept(), eq = talEquipped(); document.querySelectorAll("#tsh .tsh-s").forEach(e => { e.classList.toggle("has", kept.includes(e.dataset.id)); e.classList.toggle("on", e.dataset.id === eq); }); }
+function shOpen(){
+  const dr = RG.dr, el = $r("#dr"); if (!dr || !el || dr.busy || dr.go || dr.room) return; dr.room = true; dr.hot = false; dr.hideBox(); { const p = $r("#drpan"); if (p) p.classList.remove("on"); el.classList.remove("pan"); }
+  const kept = talKept(), R = document.createElement("div"); R.className = "tsh"; R.id = "tsh";
+  R.innerHTML = `<div class="tsh-b" id="tshb"><img src="art/dore/dore_room.webp" alt="" draggable="false">${TAL_ORDER.map((id, i) => `<div class="tsh-s" data-a="drtal" data-id="${id}" style="left:${SHELF[i][0]}px;top:${SHELF[i][1]}px">${kept.includes(id) ? talArt(id, true) : ""}</div>`).join("")}</div><div class="tsh-l" id="tshl"></div><div class="tsh-i" id="tshi"></div><button class="rg-btn sm tsh-k" data-a="drdesk">&larr; Back to Dore</button>`;
+  R.addEventListener("pointerover", e => { const s = e.target.closest(".tsh-s"); if (s) shInfo(s.dataset.id); else if (!e.target.closest(".tsh-i")) shInfo(""); });
+  el.appendChild(R); shMarks(); shInfo(""); const im = R.querySelector("img"), go = () => { if (RG.dr === dr && dr.room) requestAnimationFrame(() => el.classList.add("room")); }; im.decode ? im.decode().then(go, go) : go();
+}
+function shClose(){ const dr = RG.dr, el = $r("#dr"), R = $r("#tsh"); if (!dr || !dr.room) return; dr.room = false; if (el) el.classList.remove("room"); if (R){ R.id = ""; R.style.pointerEvents = "none"; setTimeout(() => R.remove(), 750); } drPanel("run"); }
 // A talisman can be tapped to equip it, and tapped again to put it down.
-function drTal(el){ const id = el.dataset.id, eq = talEquipped(); store.set("talEq", eq === id ? null : id); SND("tavern/talisman_taken", { r: eq === id ? .85 : 1 }); drPanel("tal"); }
+function drTal(el){ const id = el.dataset.id, eq = talEquipped(); if (!talKept().includes(id)) return; store.set("talEq", eq === id ? null : id); SND("tavern/talisman_taken", { r: eq === id ? .85 : 1 }); shMarks(); shInfo(id); }
 function drDore(){
   const dr = RG.dr; if (!dr || dr.busy || dr.go) return;
   const kept = talKept(); let line;
   if (kept.length && store.get("doreTalNew")){ line = DORE_TAL; store.set("doreTalNew", 0); }
   else { let i; do { i = (Math.random() * DORE_CHAT.length) | 0; } while (DORE_CHAT.length > 1 && i === dr.last); dr.last = i; line = DORE_CHAT[i]; }
-  dr.say(line); drPanel(kept.length && line === DORE_TAL ? "tal" : "run");
+  dr.say(line); if (line === DORE_TAL) dr.hot = true; drPanel("run");
 }
 // What leaving would let you keep: the Tavern-only cards in your deck that are new to you, and the equipped talisman (never the Tavernkeeper's).
 const newCards = () => { const a = []; Object.keys(D()).sort((x, y) => cardCmp(byId[x], byId[y])).forEach(id => { if (isLocked(byId[voBase(id)])) a.push(voBase(id)); }); return [...new Set(a)]; };
@@ -16226,6 +16244,8 @@ const ACT = {
   drnext(){ if (window.drNext) drNext(); },
   drtal(el){ drTal(el); },
   drtab(el){ drPanel(el.dataset.k); },
+  drroom(){ shOpen(); },
+  drdesk(){ shClose(); },
   drdone(){ const p = $r("#drpan"), d = $r("#dr"); if (p) p.classList.remove("on"); if (d) d.classList.remove("pan"); },
   drback(){ drEnd(); choice(); },
   lvgo(){ if (RG.lv) leaveRun(); },
