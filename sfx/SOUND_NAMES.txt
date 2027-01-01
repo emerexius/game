@@ -1,0 +1,142 @@
+PRESCRIPTION - SOUND NAMES
+
+The game plays the sounds it had before the big sound update: your four files in music/ (P_Card_Draw_1, P_Blood_draw_1, P_Final_Charge,
+P_Final_Impact) and a few made in the code (marked * below). Everything else in this list is silent.
+
+To add a sound, put a file with one of these names in this folder, for example  sfx/clash/hit_heavy.mp3
+(.mp3, .ogg and .wav work). Then run make_manifest.js and push. A file for one marked * replaces the built-in sound.
+
+--- cards/
+  attach.mp3                   A Prescription is attached to a character
+  discard.mp3                  A card goes to the discard pile
+  not_allowed.mp3              You try something the rules do not allow
+  pick_up.mp3                  A card in your hand or on the table is picked (its menu opens)
+  place.mp3                    A 1-star or 2-star character lands on the table
+  place_heavy.mp3              A 3-star character lands on the table
+  return_to_hand.mp3           A defeated card comes back to your hand (Parallel, Undead, Mites)
+  shuffle.mp3                  A deck is shuffled (Respite reshuffle, Cold Shuffle)
+
+--- blood/
+  blood_gain.mp3               You gain Blood
+  blood_spend.mp3              You pay Blood for a card
+  dry_blood.mp3                You gain Dry Blood
+  token.mp3                    You gain a Token
+
+--- clash/
+  choose_attacker.mp3          You mark one of your characters to attack
+  choose_blocker.mp3           You put a character in the way of an attack
+  clash_begins.mp3             The CLASH banner, when an attack is declared
+  direct_hit.mp3               An unblocked attack scores points and the score fuse burns
+* final_burn.mp3               The screen burns away after the winning blow
+  hit_heavy.mp3                A hard hit (7 or 8 damage)
+  hit_light.mp3                A weak hit (1 to 3 damage)
+  hit_massive.mp3              More than 8 damage in one hit (the white burst)
+  hit_medium.mp3               A solid hit (4 to 6 damage)
+  lunge.mp3                    A card pulls back and throws itself at its target
+  no_damage.mp3                A hit that does nothing (0 or negated)
+  resurface.mp3                Aquatic characters come back up and strike
+
+--- death/
+  burn.mp3                     A character is defeated and its card burns up
+  burn_strong.mp3              A 3-star, or a character with 3 upgrades, is defeated
+  sacrifice.mp3                You sacrifice a character during a fight
+
+--- magic/
+  conduit_bolt.mp3             Conduit lightning jumps to another character
+  envision.mp3                 An Envision is cast (blue runes)
+  infliction.mp3               An Infliction is cast (black vines)
+
+--- enchantments/
+  adrenaline.mp3               The Adrenaline enchantment is attached
+  aquatic.mp3                  The Aquatic enchantment is attached
+  bloodlust.mp3                The Bloodlust enchantment is attached
+  conduit.mp3                  The Conduit enchantment is attached
+  defender.mp3                 The Defender enchantment is attached
+  flight.mp3                   The Flight enchantment is attached
+  gruesome.mp3                 The Gruesome enchantment is attached
+  merciless.mp3                The Merciless enchantment is attached
+  parallel.mp3                 The Parallel enchantment is attached
+  reach.mp3                    The Reach enchantment is attached
+  shield.mp3                   The Shield enchantment is attached
+  swift.mp3                    The Swift enchantment is attached
+  terror.mp3                   The Terror enchantment is attached
+  toxic.mp3                    The Toxic enchantment is attached
+  undead.mp3                   The Undead enchantment is attached
+
+--- conditions/
+  compromised.mp3              A character is afflicted with Compromised
+  cured.mp3                    A character is cured of a condition
+  frozen.mp3                   A character is afflicted with Frozen
+  high.mp3                     A character is afflicted with High
+  immune.mp3                   A condition does nothing: the character is immune
+  overdose.mp3                 A character is afflicted with Overdose
+  parasitic.mp3                A character is afflicted with Parasitic
+  poison.mp3                   A character is afflicted with Poison
+  relapse.mp3                  A character is afflicted with Relapse
+  roided.mp3                   A character is afflicted with Roided
+  sickly.mp3                   A character is afflicted with Sickly
+  venom.mp3                    A character is afflicted with Venom
+
+--- match/
+  begin.mp3                    A fight begins
+  clock_low.mp3                Each of the last 10 seconds of your turn
+  coin_flip.mp3                The coin that decides who goes first
+  defeat.mp3                   You lose
+  end_turn.mp3                 You end your turn
+  level_up.mp3                 You gain a level or a rank
+  opponent_found.mp3           An online opponent is found
+  victory.mp3                  You win
+  your_turn.mp3                Your turn begins
+
+--- tavern/
+  apothecary.mp3               You enter the Apothecary
+  apothecary_mix.mp3           The Apothecary binds a prescription to a character
+  card_taken.mp3               You add a card to your deck
+  close_door.mp3               You leave a stop, or the Tavern
+  observer.mp3                 You meet the Observer
+  observer_burst.mp3           The Observer: the price is taken in a burst of red
+  observer_copy.mp3            The Observer: the copy is finished
+  observer_cut.mp3             The Observer: the cards are cut in two
+  observer_rumble.mp3          The Observer: the cards gather and the room begins to shake
+  open_door.mp3                You walk into a stop on the map
+  patron_sits_down.mp3         You face a Patron: his line appears
+  respite.mp3                  You sit down at the Respite
+  run_over.mp3                 The run is over
+  sorcerer.mp3                 You enter the Sorcerer
+  sorcerer_charge.mp3          The Sorcerer: lightning charges the card
+  sorcerer_fail.mp3            The Sorcerer: the enchantment blows up
+  sorcerer_seal.mp3            The Sorcerer: the enchantment is stamped on the card
+  spoils.mp3                   The spoils are laid out after a win
+  talisman.mp3                 A Talisman is shown
+  talisman_taken.mp3           You take a Talisman or equip one
+  tarot_blank.mp3              You draw a blank and it turns to ash
+  tarot_boon.mp3               You take a boon and the bargain is sealed
+  tarot_curse.mp3              You draw a curse
+  tarot_flip.mp3               A Tarot card is turned over
+  tarot_gift.mp3               You draw a card
+* tarot_heartbeat.mp3          The Tarotmaster holds a card face down
+  tarotmaster.mp3              You sit down with the Tarotmaster
+  tavernkeeper_appears.mp3     You face the Tavernkeeper
+  walk.mp3                     Your piece walks to the next stop on the map
+  warning.mp3                  The Patrons follow in your footsteps (first Tavernkeeper felled)
+
+--- ultima/
+  storm.mp3                    Ultimate Maelstrom: the storm that opens every clash
+* ultimate_biohazard.mp3       The entrance of Ultimate Biohazard
+* ultimate_maelstrom.mp3      The entrance of Ultimate Maelstrom
+
+--- voices/
+* dore.mp3                     Dore speaks (one per letter)
+* machine.mp3                  The Machine speaks (one per letter)
+* tarotmaster.mp3              The Tarotmaster speaks (one per letter)
+
+--- ui/
+  back.mp3                     Back, close, cancel
+  click.mp3                    Any ordinary button
+  confirm.mp3                  Save, equip, accept
+  deck_add.mp3                 Deck Builder: a card goes in
+  deck_remove.mp3              Deck Builder: a card comes out
+  enter_tent.mp3               Main menu: you go into the tent (Personal)
+  notice.mp3                   A message from the game
+  page.mp3                     Changing a tab or a screen
+  play.mp3                     PLAY on the title screen
