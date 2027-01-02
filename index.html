@@ -3226,6 +3226,41 @@ body.tuton .ptsb.tgl.tgr,body.tuton .well.tgl>img{filter:drop-shadow(0 0 7px rgb
 body.tuton .arena.tsmode:has(.tgl) .piles.me .plw:not(:has(.tgl)),body.tuton .arena.tsmode:has(.tgl) .res.me .well:not(.tgl){filter:brightness(.42)}
 body.tuton .arena.tsmode .piles.me .plw .pg{display:none}
 body.tuton:not(.tutfree) .hand>.c.pl>.plg{display:none}
+/* ---- a new player is stopped at the door ---- */
+#stopx{position:fixed;inset:0;z-index:9400;cursor:default;overflow:hidden}
+#stopx svg{position:absolute;overflow:visible;fill:#b3240f;filter:drop-shadow(0 2px 0 #140304);clip-path:inset(-60% 100% -60% -5%)}
+#stopx.on .s1{animation:stcut .17s cubic-bezier(.3,0,.2,1) .40s forwards,stgone .45s ease 1.55s forwards}
+#stopx.on .s2{animation:stcut .15s cubic-bezier(.3,0,.2,1) .66s forwards,stgone .45s ease 1.55s forwards}
+@keyframes stcut{to{clip-path:inset(-60% -5% -60% -5%)}}@keyframes stgone{to{opacity:0}}
+.stq{position:absolute;inset:0;opacity:0;pointer-events:none}
+.stq.sw,.stq.sd{opacity:1;mix-blend-mode:multiply;background:#fff}
+.stq.sw{-webkit-mask:radial-gradient(ellipse 29% 66% at 0 56%,#000 52%,transparent);mask:radial-gradient(ellipse 29% 66% at 0 56%,#000 52%,transparent);animation:stout .46s linear .58s forwards}
+.stq.sd{animation:stdoor .66s linear 1.00s forwards}
+.stq.sk{background:#040102;animation:stgo .50s ease-in 1.34s forwards}@keyframes stgo{to{opacity:1}}
+@keyframes stout{0%{background:#fff}26%{background:#e0640f}46%{background:#ff9a4a}100%{background:#1c0401}}
+@keyframes stdoor{0%{background:#fff}22%{background:#d9560c}42%{background:#ff9a4a}100%{background:#4a0d03}}
+#menu.stopd #dlcv{transform-origin:36% 69%;animation:stjolt .78s linear both}
+@keyframes stjolt{0%{transform:none;animation-timing-function:cubic-bezier(.5,0,.9,.6)}46%{transform:scale(1.15)}51%{transform:scale(1.07) translate(24px,10px)}60%{transform:scale(1.07) translate(-16px,-8px)}71%{transform:scale(1.07) translate(9px,4px)}84%{transform:scale(1.07) translate(-4px,-2px)}100%{transform:scale(1.07)}}
+#menu.stopd #dls .dll.on{transition:none;animation:stlab .78s linear both}
+@keyframes stlab{0%,46%{translate:0 0}51%{translate:-11px 5px}60%{translate:8px -4px}71%{translate:-4px 2px}84%{translate:2px 0}100%{translate:0 0}}
+#menu.stopd #dls .dll>*:not(.struck){opacity:0;transition:opacity .22s ease .3s}
+#menu #dls .dll button.struck{color:#fff0c8;background-size:0 2px;transition:color .3s ease .45s}#menu.stopq #dls .dll button.struck{color:#8a6450;animation:stgone .45s ease 1.19s forwards}
+/* his scene, when it begins in the dark: first the eyes, then the lamp, then the words */
+#machine.dark{transition:none}#machine.dark.on{opacity:1}#machine.dark.out{transition:opacity .8s ease}
+#machine.dark .mlid{filter:drop-shadow(0 0 9px rgba(255,190,90,.75)) drop-shadow(0 0 34px rgba(255,150,40,.5));transform-origin:50% 100%;animation:mdkgone 1.1s ease 1.3s forwards,mbreathe 5.8s ease-in-out infinite}
+#machine.dark .mlid i{position:absolute;background:#fbf6ff;transform:scaleY(0);animation:mdkeye 1.15s ease-out .25s forwards}
+#machine.dark .mlid i:nth-child(1){left:440.0px;top:211.6px;width:124.6px;height:69.9px;clip-path:polygon(0.0% 95.0%,5.0% 79.2%,9.4% 64.4%,14.4% 47.5%,18.9% 30.7%,23.9% 21.8%,28.3% 19.8%,33.3% 16.8%,38.3% 15.8%,42.8% 13.9%,47.8% 11.9%,52.2% 9.9%,57.2% 8.9%,61.7% 6.9%,66.7% 5.0%,71.7% 4.0%,76.1% 3.0%,81.1% 2.0%,85.6% 1.0%,90.6% 0.0%,95.0% 0.0%,100.0% 6.9%,100.0% 40.6%,95.0% 45.5%,90.6% 45.5%,85.6% 47.5%,81.1% 48.5%,76.1% 49.5%,71.7% 50.5%,66.7% 53.5%,61.7% 54.5%,57.2% 56.4%,52.2% 58.4%,47.8% 60.4%,42.8% 63.4%,38.3% 66.3%,33.3% 68.3%,28.3% 72.3%,23.9% 76.2%,18.9% 80.2%,14.4% 84.2%,9.4% 90.1%,5.0% 96.0%,0.0% 96.0%);transform-origin:50% 60%}
+#machine.dark .mlid i:nth-child(2){left:618.6px;top:203.3px;width:137.0px;height:60.9px;clip-path:polygon(0.0% 58.0%,4.5% 13.6%,9.6% 6.8%,14.1% 5.7%,19.2% 4.5%,23.7% 3.4%,28.8% 2.3%,33.3% 1.1%,37.9% 0.0%,42.9% 0.0%,47.5% 0.0%,52.5% 0.0%,57.1% 0.0%,62.1% 1.1%,66.7% 2.3%,71.2% 2.3%,76.3% 2.3%,80.8% 9.1%,85.9% 28.4%,90.4% 52.3%,95.5% 73.9%,100.0% 95.5%,100.0% 95.5%,95.5% 97.7%,90.4% 93.2%,85.9% 89.8%,80.8% 86.4%,76.3% 83.0%,71.2% 79.5%,66.7% 77.3%,62.1% 75.0%,57.1% 72.7%,52.5% 71.6%,47.5% 69.3%,42.9% 68.2%,37.9% 65.9%,33.3% 64.8%,28.8% 63.6%,23.7% 62.5%,19.2% 61.4%,14.1% 61.4%,9.6% 61.4%,4.5% 62.5%,0.0% 60.2%);transform-origin:50% 50%}
+@keyframes mdkeye{0%{transform:scaleY(0)}22%{transform:scaleY(.34)}40%{transform:scaleY(.28)}52%{transform:scaleY(0)}60%{transform:scaleY(0)}78%{transform:scaleY(1.06)}100%{transform:scaleY(1)}}
+@keyframes mdkgone{to{opacity:0}}@keyframes mdkin{from{opacity:0}}
+#machine.dark.on .mwall{animation:mdkin 1.1s ease 1.35s backwards}
+#machine.dark.on .mtab,#machine.dark.on .mcont,#machine.dark.on .mrf,#machine.dark.on .mdust{animation:mdkin 1s ease 1.55s backwards}
+#machine.dark.on .mglow{animation:mdkin 1.1s ease 1.35s backwards,mflick 2.7s linear 2.45s infinite}
+#machine.dark.on .mamb{animation:mdkin 1.1s ease 1.35s backwards,mflick2 3.3s linear 2.45s infinite}
+#machine.dark.on .mbody{animation:mdkin 1.1s ease 1.3s backwards,mbreathe 5.8s ease-in-out infinite}
+#machine.dark.on .mcast,#machine.dark.on .mdark,#machine.dark.on .meye{animation:mdkin 1.1s ease 1.3s backwards}
+#machine.dark.on .mrim{animation:mdkin 1.1s ease 1.3s backwards,mflick2 3.3s linear 2.4s infinite}
+#machine.dark.on .mbox{animation:mdkin .6s ease 2.15s backwards}#machine.dark.on .mskip,#machine.dark.on .mhint{animation:mdkin .6s ease 2.4s backwards}
 </style>
 </head>
 <!-- ===== Page body: header, the main screens (menu / builder / play / rules), then the overlays ===== -->
@@ -7583,19 +7618,32 @@ uniform sampler2D tM, tC, tF, tA, tT;
 uniform mat3 H, C2M, C2A, C2P;
 uniform vec2 rs, eye;
 uniform vec4 tx;      // the title: x, y, scale, strength
+uniform vec4 mg;      // the magic: fire running through the back, the drawing waking up, falling in, embers round the card
+uniform vec2 cen;      // where you fall in, on the screen
 uniform float t, front, pull, beat0, lit, artw, dusk, turn, hov, cv;
 float hs(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float N(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + 1.), f.x), f.y); }
 float fb(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++){ s += a * N(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.; a *= .5; } return s; }
 float ss(float a, float b, float x){ x = clamp((x - a) / (b - a), 0., 1.); return x * x * (3. - 2. * x); }
 float thump(float x){ x = fract(x / 3.7) * 3.7; float a = x < .09 ? x / .09 : exp(-(x - .09) * 4.2), y = x - .36, b = y < 0. ? 0. : y < .09 ? y / .09 : exp(-(y - .09) * 3.2); return a * .7 + b; }
+// Embers in rings round C: n of them abreast, drifting outwards at sp, turning at sw, stretched st times along their way.
+vec3 em(vec2 p, vec2 C, float n, float rk, float sp, float sw, float st, float sd){
+  vec2 d = p - C; float r = length(d) + .01, lr = log(r / 60.); vec2 g = vec2(fract(atan(d.y, d.x) / 6.28318 + t * sw + lr * .10 + sd * .37) * n, lr * rk - t * sp), id = floor(g); float h = hs(id + sd * 17.); if (h < .56) return vec3(0.);
+  vec2 w = (fract(g) - .5 - (vec2(hs(id + 3.1 + sd), hs(id + 8.7 + sd)) - .5) * .62) * vec2(6.28318 * r / n, r / rk); float s = max((1.1 + 2.9 * hs(id + 5.3)) * (.45 + r / 620.), 1.15 * cv), v = ss(s, 0., length(w * vec2(1., 1. / st))), g2 = ss(s * 5., 0., length(w * vec2(1., 1. / st)));
+  float k = (.35 + .65 * N(vec2(t * 7. + h * 90., h * 40.))) * (1. - ss(700., 1250., r)) * ss(70. + 130. * step(st, 3.), 190. + 190. * step(st, 3.), r); return (vec3(1.25, .50, .12) * v + vec3(.34, .040, .008) * g2 * g2) * k; }
 void main(){
-  vec2 px = vec2(gl_FragCoord.x, rs.y - gl_FragCoord.y) * cv, sc = px / vec2(1920., 1080.);
+  vec2 px = vec2(gl_FragCoord.x, rs.y - gl_FragCoord.y) * cv, p0 = px;
+  // the picture gives way like water round the place you fall into
+  if (mg.z > 0.){ vec2 d = px - cen; float r = length(d) + .01, an = mg.z * .50 * exp(-r / 430.), cs = cos(an), sn = sin(an); px = cen + mat2(cs, sn, -sn, cs) * d * (1. - .13 * mg.z * exp(-r / 330.)) + d / r * sin(r / 31. - t * 8.) * 6.5 * mg.z * exp(-r / 560.); }
+  vec2 sc = px / vec2(1920., 1080.);
   // the dark behind the card
   float haze = fb(px / 430. + vec2(t * .035, -t * .05)); vec3 c = vec3(.030, .003, .005) * haze * (.35 + 1.1 * ss(.75, .1, length((sc - .5) * vec2(1.1, 1.)))) * (.3 + pull);
+  if (mg.w > 0.){ vec2 d = px - vec2(960., 540.); float r = length(d) + .01, an = log(r) * 1.5 - t * .30, cs = cos(an), sn = sin(an), f = fb(mat2(cs, sn, -sn, cs) * d / 190. + 9.); f = f * .72 + .40 * fb(d / 47. + vec2(t * .2, -t * .5)); c += vec3(.235, .024, .009) * ss(.44, .86, f) * exp(-pow((r - 400.) / 330., 2.)) * mg.w; }   // smoke winding round the card
   float a = 1.;
   vec3 q = H * vec3(px, 1.); vec2 k = q.xy / q.z;
   vec2 u = k / vec2(820., 1200.); float aa = 1.2 * length(fwidth(k)), in0 = ss(-aa, aa, k.x) * ss(-aa, aa, 820. - k.x) * ss(-aa, aa, k.y) * ss(-aa, aa, 1200. - k.y);
+  float de = min(min(k.x, 820. - k.x), min(k.y, 1200. - k.y)), en = mg.w + mg.x > 0. ? fb(k / 58. + vec2(t * .25, -t * .6)) : .5;
+  if (mg.w > 0. && q.z > 0. && de < 0.) c += vec3(.62, .085, .018) * exp(de / 46.) * (.25 + 1.1 * ss(.30, .75, en)) * mg.w * .62;   // the card lights the dark round it
   if (q.z > 0. && in0 > 0.){
     if (front < .5){
       vec2 d = k - vec2(409.6, 610.4); float r = length(d), w = 1. - ss(66., 95., r), w2 = 1. - ss(20., 60., length(d - eye * .6));
@@ -7614,11 +7662,18 @@ void main(){
       float f = fb(px / 380. + vec2(-t * .07, t * .03) + fb(px / 260. - t * .04) * 1.4); m = mix(m, m * .22 + vec3(.010, .001, .002), ss(.42, .82, f) * .72 * (1. - pull));
       // pulled away: the card itself, in a red half light
       float sp = ss(720., 120., length(d * vec2(1., .8))); vec3 g = cc * cc * vec3(.95, .55, .60) * (.34 + .66 * sp) + cc * vec3(.13, .10, .11) + L * vec3(.35, .01, .0) * b * .4 + Lh * vec3(.16, .0, .0);
+      // fire runs through the lines, from the eye outwards, and leaves them hot
+      if (mg.x > 0.){ float r0 = mg.x * 900., q1 = r + (en - .5) * 120., bd = exp(-pow((q1 - r0) / 52., 2.)), tr = ss(r0, r0 - 160., q1) * exp(-max(r0 - q1, 0.) / 420.); g += L * (vec3(1.30, .48, .11) * bd + vec3(.78, .15, .024) * tr * (.45 + .9 * ss(.3, .7, en))) + Lh * vec3(.95, .15, .03) * (bd + tr * .55); m += L * vec3(.95, .26, .05) * bd; }
       vec3 z = mix(m, g, pull) * lit; c = mix(c, z, cd.a * in0);
     } else {
-      vec3 f = texture(tF, u).rgb; vec2 au = (C2A * vec3(k, 1.)).xy / vec2(2360., 1640.); vec2 e = min(au, 1. - au); float aw = ss(0., .05, min(e.x, e.y)) * artw; f = mix(f, texture(tA, clamp(au, 0., 1.)).rgb, aw);
+      // a front of heat climbs the card: the paper bends under it, and the drawing behind it is awake
+      vec2 fd = normalize(vec2(.30, -1.)); float rw = dot(k - vec2(0., 1200.), fd) + (fb(k / 260. + 4.) - .5) * 300., r0 = mg.y * 1560. - 140., rq = rw + (en - .5) * 90., wf = ss(0., .06, mg.y) * (1. - ss(.72, 1., mg.y)), bd = exp(-pow((rq - r0) / 44., 2.)), tr = ss(r0, r0 - 60., rq) * exp(-max(r0 - rq, 0.) / 210.), aw0 = ss(r0 + 30., r0 - 110., rq);
+      k += fd * bd * wf * 13. + (vec2(N(k / 46. + t * 1.3), N(k / 46. + 30. - t * 1.2)) - .5) * (mg.z * 5. + tr * wf * 4.); u = k / vec2(820., 1200.);
+      vec3 f = texture(tF, u).rgb; vec2 au = (C2A * vec3(k, 1.)).xy / vec2(2360., 1640.); vec2 e = min(au, 1. - au); float aw = ss(0., .05, min(e.x, e.y)) * artw; f = mix(f, texture(tA, clamp(au, 0., 1.)).rgb, aw); f = mix(vec3(dot(f, vec3(.3, .59, .11))) * vec3(.60, .42, .31), f, aw0);
       vec2 P = (C2P * vec3(k, 1.)).xy; float lu = dot(f, vec3(.3, .59, .11));
       float vg = 1. - .55 * ss(.25, .80, length((sc - .5) * vec2(1., .85))); vec3 z = f * mix(vec3(1.), vec3(.97, .86, .74), .8) * vg * lit;
+      { float ink = ss(.36, .05, lu) * ss(.62, 1.15, length((P - vec2(1370., 610.)) / vec2(215., 165.))); z +=   /* (the mouth of the tent stays dark) */ ink * (vec3(1.45, .47, .09) * bd * 1.15 + vec3(1.05, .20, .03) * tr * (.35 + .95 * ss(.3, .7, en))) * wf + vec3(.62, .20, .05) * bd * .40 * wf;
+      }
       // the sun goes down over the drawing
       float n = fb(P / 95.) * .6 + fb(P / 26.) * .4; float dk = ss(0., .52, dusk); z = mix(z, z * mix(vec3(.80, .16, .05), vec3(.40, .04, .05), ss(.15, .85, P.y / 1080. * .5 + abs(P.x - 1200.) / 2400.)), dk); z *= 1. - .35 * dk * (1. - ss(.1, .5, lu));
       // and the real place comes through, from the lit windows and the tent outwards
@@ -7627,6 +7682,9 @@ void main(){
       c = mix(c, z, in0);
     }
   }
+  if (mg.w > 0. && q.z > 0.) c += in0 * vec3(1.05, .24, .035) * exp(-max(de, 0.) / 7.) * ss(.34, .72, en) * mg.w * .9;   // its edge smoulders
+  if (mg.w > 0.) c += (em(px, vec2(960., 540.), 30., 2.6, .30, .035, 1.8, 1.) + em(px, vec2(960., 540.), 21., 2.0, .46, .060, 2.4, 2.)) * mg.w * .95;
+  if (mg.z > 0.){ vec2 d = p0 - cen; float r = length(d) + .01; c += (em(p0, cen, 44., 1.5, 2.3, .03, 8., 3.) + em(p0, cen, 30., 1.1, 3.1, -.02, 11., 4.) + em(p0, cen, 60., 2.0, 1.7, .05, 5., 5.)) * mg.z * 1.1; }
   // the name
   if (tx.w > 0.){ vec2 m = (px - tx.xy) / tx.z + vec2(960., 565.); m += (vec2(N(m / 90. + t * .3), N(m / 90. + 20. + t * .26)) - .5) * 2.4; vec2 v = (m - vec2(320., 96.)) / vec2(1344., 216.); if (v.x > 0. && v.x < 1. && v.y > 0. && v.y < 1.){ vec3 w = texture(tT, v).rgb; w *= w; float fl = .98 + .30 * N(vec2(t * .9, 1.)) + .22 * thump(t - .3) - .5 * ss(.90, .97, N(vec2(t * 2.1, 5.))) * N(vec2(t * 21., 9.)); float lr = .72 + .62 * ss(.25, .7, fb(vec2(m.x / 260. - t * .16, m.y / 200.))); c = c * (1. - .35 * tx.w * ss(.0, .10, w.r)) + w * fl * lr * tx.w * 1.18; } }
   // dust, red where it catches the light
@@ -7659,7 +7717,7 @@ function ttPose(P, C, s, rx, ry, rz){
   return [r(X, C[0]), r(Y, C[1]), w];
 }
 // Seconds: away from the eye, over, a moment to see it, into the drawing, night falls, there.
-const TTL = { away: 1.35, flip0: .95, flip1: 2.15, zoom0: 2.45, zoom1: 4.05, dusk0: 3.45, dusk1: 5.15, scene: 3.35 };
+const TTL = { away: 1.35, flip0: .95, flip1: 2.15, zoom0: 2.85, zoom1: 4.55, dusk0: 3.95, dusk1: 5.65, scene: 3.85 };
 const ttE = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, ttS = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * x * (x * (x * 6 - 15) + 10); }, ttL = (a, b, x) => a + (b - a) * x;
 function ttNext(){ const g = TT.gen; TT.raf = requestAnimationFrame(t => { if (g === TT.gen) ttFrame(t); }); }
 function ttFrame(ts){
@@ -7670,7 +7728,7 @@ function ttFrame(ts){
   // after PLAY
   if (TT.g >= 0){ const g0 = TT.g; TT.g += dt * TT.sp; if (TT.g > TTL.scene - .1 && !(DL.ok || DL.bad)) TT.g = Math.max(g0, TTL.scene - .1);   // the menu scene is still loading: wait on the drawing
     if (TT.g >= TTL.scene && !m.classList.contains("board")){ DL.intro = 0; DL.c = [0, 0]; DL.m = [0, 0]; m.classList.add("board", "ttx"); }
-    if (TT.g >= TTL.dusk1){ TT.end = true; m.classList.remove("go", "ttx"); ttStop(); setTimeout(tutAsk, 900); const x = gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); return; } }
+    if (TT.g >= TTL.dusk1){ TT.end = true; m.classList.remove("go", "ttx"); ttStop(); const x = gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); return; } }
   const g = TT.g, idle = g < 0 ? 1 : 1 - ttE(0, .6, g);
   if (!TT.still) TT.c = [ap(TT.c[0], TT.m[0], 2.2), ap(TT.c[1], TT.m[1], 2.2)]; TT.hv = ap(TT.hv, TT.on && g < 0 ? 1 : 0, 5);
   // where the eye looks: at the pointer, slowly, in small jumps; now and then somewhere else
@@ -7688,6 +7746,8 @@ function ttFrame(ts){
     const V = ttPose(Q, at, s, 0, 0, rB * x), VB = ttPose(Q, qB, sB, 0, 0, rB), fix = ttMul(T, ttInv(VB)), I = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], e = Math.pow(x, 3); H = ttMul(fix.map((r, i) => r.map((v, j) => ttL(I[i][j], v, e))), V);
     lit = ttL(.92, 1, x);
   }
+  { const z = TTL; gl.uniform2f(TT.u.cen, 960, 540);   // everything turns round the middle of the screen
+    if (g < 0) gl.uniform4f(TT.u.mg, 0, 0, 0, 0); else gl.uniform4f(TT.u.mg, 1.25 * ttE(.22, 1.5, g), Math.max(0, Math.min(1, (g - 2.0) / 1.35)), ttE(z.zoom0, z.zoom0 + .85, g) * (1 - ttE(z.zoom1 - .75, z.zoom1 + .05, g)), ttE(.45, 1.3, g) * (1 - ttE(z.zoom0 + .5, z.zoom0 + 1.25, g))); }
   const u = TT.u, f1 = (n, v) => gl.uniform1f(u[n], v); TT.m3("H", ttInv(H)); gl.uniform2f(u.rs, w, h); f1("cv", W / w); f1("t", TT.t + 20); f1("front", front); f1("pull", pull); f1("lit", lit);
   f1("beat0", g < 0 ? 0 : 1.5 * Math.exp(-Math.abs(g - .16) * 3.2)); f1("artw", ttE(TTL.zoom0, TTL.zoom0 + 1, g)); f1("dusk", g < 0 ? 0 : Math.max(0, (g - TTL.dusk0) / (TTL.dusk1 - TTL.dusk0))); f1("hov", TT.hv); gl.uniform2f(u.eye, TT.e[0], TT.e[1]);
   const k = g < 0 ? 0 : ttS(0, .95, g); gl.uniform4f(u.tx, 960 + TT.c[0] * 9 * idle, 565 + TT.c[1] * 6 * idle - k * 120, 1 + .006 * br + k * .55, 1 - ttE(.10, .62, g < 0 ? 0 : g) + (g < 0 ? 0 : .8 * Math.exp(-Math.abs(g - .12) * 9) * (1 - ttE(.1, .62, g))));
@@ -7758,11 +7818,11 @@ function menuEnter(){
 function menuPlay(){
   const m = $("#menu"); if (!m || m.classList.contains("go") || m.classList.contains("board")) return;
   MENU_SEEN = true; SND("ui/play"); menuCard(false); m.classList.remove("warm", "plout"); musOpen(); DL.intro = 0; DL.c = [0, 0];
-  if (MENU_REDUCED){ m.classList.add("board"); setTimeout(tutAsk, 700); return; }
+  if (MENU_REDUCED){ m.classList.add("board"); return; }
   m.classList.add("go");
   if (TT.ok){ TT.sp = 1; TT.g = 0; if (!TT.raf) ttNext(); return; }   // the card turns over and becomes the menu (ttFrame)
   // no WebGL: a plain fade
-  m.classList.add("blk"); menuEnter.t2 = setTimeout(() => { m.classList.remove("go"); m.classList.add("board", "fin"); ttStop(); }, 520); menuEnter.t3 = setTimeout(() => { m.classList.remove("blk", "fin"); tutAsk(); }, 1500);
+  m.classList.add("blk"); menuEnter.t2 = setTimeout(() => { m.classList.remove("go"); m.classList.add("board", "fin"); ttStop(); }, 520); menuEnter.t3 = setTimeout(() => m.classList.remove("blk", "fin"), 1500);
 }
 $("#mplay").onclick = menuPlay;
 [["pointerenter", true], ["focus", true], ["pointerleave", false], ["blur", false]].forEach(([e, v]) => $("#mplay").addEventListener(e, () => { TT.on = v; }));   // the eye looks at the button with you
@@ -8058,6 +8118,7 @@ $("#menu").onclick = async e => {
   if (m === "profile") return ACC.user && ACC.name ? openProfile() : accOpen();
   if (!cards.length) return;
   if (gameLocked()){ if (!(await ask({ title: "A game is in progress", text: "Leave it and start a new one?", ok: "Leave game", danger: true }))) return; leaveRoom(); }
+  if (store.get("tutAsk") === 1 && (m === "online" || m === "ai")) return tutStopThem(b);
   if (m === "online") return useEquipped(() => { net.stage = "online"; net.err = ""; show("play"); renderLobby(); });
   if (m === "ai" && window.RG && RG.entry) return RG.entry();
   if (m === "ai") return useEquipped(() => { net.stage = "busy"; net.busy = "Starting…"; show("play"); if (typeof createAiRoom === "function") createAiRoom(); });
@@ -8442,7 +8503,7 @@ function show(tab){
   $("#tp").classList.toggle("on", tab==="play");
   updateLock();
   if (tab !== "play"){ $("#play").classList.remove("wdark", "tin"); }
-  if (tab === "play" && prevTab === "menu" && !MENU_REDUCED && !document.body.classList.contains("rgx")) menuLeave();   // no menu exit animation while the Tavern/Machine overlay is covering it: it would play out in the open
+  if (tab === "play" && prevTab === "menu" && !MENU_REDUCED && !document.body.classList.contains("rgx") && !document.getElementById("machine")) menuLeave();   // no menu exit animation while the Tavern/Machine overlay is covering it: it would play out in the open
   else if (tab === "menu"){ document.body.classList.remove("mleave"); }
   {
     // which side the new board comes from: the profile and friends from the right, the leaderboard from the left; going back reverses it
@@ -8791,7 +8852,7 @@ function machineBlip(ch, who){
   } catch (_) {}
 }
 // Show The Machine, run the dialogue, then call done().
-function machineIntro(done, own, pick){
+function machineIntro(done, own, pick, dark){
   MACHINE_ON = true;
   const first = !own && !store.get("machineMet");
   let lines, ans = null;
@@ -8799,11 +8860,11 @@ function machineIntro(done, own, pick){
   else if (first) lines = MACHINE_FIRST.slice();
   else { let k; do { k = Math.floor(Math.random() * MACHINE_QUIPS.length); } while (k === MACHINE_LAST && MACHINE_QUIPS.length > 1); MACHINE_LAST = k; lines = [MACHINE_QUIPS[k]]; }
   const dust = Array.from({ length: 16 }, (_, i) => `<i style="--x:${(i * 83 + 60) % 1080}px;--y:${(i * 131) % 520}px;--s:${2 + (i % 3)}px;--t:${5 + (i % 5)}s;--d:${-(i * 0.7).toFixed(1)}s"></i>`).join("");
-  const m = document.createElement("div"); m.id = "machine"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "The Machine");
+  const m = document.createElement("div"); m.id = "machine"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "The Machine"); if (dark) m.className = "dark";
   m.innerHTML = `<div class="mst">
     <div class="mwall"></div><div class="mglow"></div><div class="mamb"></div><div class="mtab"></div>
     <div class="mcont"></div><div class="mrf"><i></i></div>
-    <div class="mrig"><div class="mcast"></div><div class="mbody"></div><div class="mdark"></div><div class="mrim"></div><div class="meye"></div></div>
+    <div class="mrig"><div class="mcast"></div><div class="mbody"></div><div class="mdark"></div><div class="mrim"></div><div class="meye"></div>${dark ? `<div class="mlid"><i></i><i></i></div>` : ""}</div>
     <div class="mdust">${dust}</div><div class="mvig"></div>
     <div class="mbox"><div class="mname">The Machine</div><div class="mtxt" aria-live="polite"></div><div class="mnext">▼</div></div>
     <button class="mskip" type="button">Skip ›</button><div class="mhint">Click, Space or Enter to continue</div></div>`;
@@ -8816,7 +8877,7 @@ function machineIntro(done, own, pick){
   requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add("on")));
   let li = -1, typing = false, timer = 0, ci = 0, cur = "", closed = false;
   const paint = n => { tx.innerHTML = `<span class="v">${esc(cur.slice(0, n))}</span><span class="h">${esc(cur.slice(n))}</span>`; };
-  const finishLine = () => { clearTimeout(timer); typing = false; paint(cur.length); if (pick && li === lines.length - 1){ if (!m.querySelector(".mpick")){ const d = document.createElement("div"); d.className = "mpick"; pick.forEach(([t, v]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = e => { e.stopPropagation(); ans = v; close(); }; d.appendChild(b); }); m.querySelector(".mbox").appendChild(d); } } else nx.classList.add("on"); };
+  const finishLine = () => { clearTimeout(timer); typing = false; paint(cur.length); if (pick && li === lines.length - 1){ if (!m.querySelector(".mpick")){ const d = document.createElement("div"); d.className = "mpick"; pick.forEach(([t, v, more]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = e => { e.stopPropagation(); ans = v; if (!more) return close(); d.remove(); pick = null; lines = lines.concat(more()); nextLine(); }; d.appendChild(b); }); m.querySelector(".mbox").appendChild(d); } } else nx.classList.add("on"); };
   const tick = () => {
     if (closed) return;
     if (ci >= cur.length){ finishLine(); return; }
@@ -8842,7 +8903,7 @@ function machineIntro(done, own, pick){
   key = e => { if (e.key === " " || e.key === "Enter"){ e.preventDefault(); e.stopPropagation(); advance(); } else if (e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); close(); } };
   addEventListener("keydown", key, true);
   m.addEventListener("click", e => { if (e.target.closest(".mskip")) close(); else advance(); });
-  setTimeout(nextLine, 900);
+  setTimeout(nextLine, dark ? 2700 : 900);
 }
 /* ====================================================================================================
    THE TUTORIAL: six scripted lessons at the real table, taught by The Machine.
@@ -9147,8 +9208,9 @@ function tutLeave(){
 }
 const TUT_HELLO = ["You have come to learn; most patrons learn by losing, so this is already unusual.", "I will show you how the cards are played, one lesson at a time.", "I hope for a fair and patient lesson."];
 function tutBegin(i){
+  store.set("tutAsk", 0);
   if (i) return tutRun(i); const met = store.get("machineMet");
-  machineIntro(() => tutRun(0), met ? ["Welcome back. You wish to go over the basics.", "There is no shame in that; even I had to be programmed."] : [...MACHINE_FIRST.slice(TUT.hi ? 1 : 0, 5), ...TUT_HELLO]); store.set("machineMet", 1); TUT.hi = false;
+  machineIntro(() => tutRun(0), met ? ["Welcome back. You wish to go over the basics.", "There is no shame in that; even I had to be programmed."] : [...MACHINE_FIRST.slice(0, 5), ...TUT_HELLO]); store.set("machineMet", 1);
 }
 // The list of lessons (after the first visit), so one can be repeated without the others.
 function tutList(){
@@ -9160,9 +9222,22 @@ function tutList(){
 // Someone who has never opened the game is asked once. Anyone who has played before is left alone.
 const TUT_NEW = !BOT && ["cg-seen-update", "machineMet", "doreMet", "bestRun", "runCount", "cg-equip"].every(k => store.get(k) == null);
 if (TUT_NEW) setTimeout(() => store.set("tutAsk", 1), 0);
-function tutAsk(){
-  if (BOT || store.get("tutAsk") !== 1 || TUT.on || document.getElementById("machine") || CURTAB !== "menu") return; store.set("tutAsk", 0);
-  machineIntro(a => { if (a === 1){ TUT.hi = true; tutBegin(0); } }, ["Hello Patron.", "I do not believe we have met. Have you played with these cards before?"], [["Teach me", 1], ["I know how to play", 0]]);
+// The first time a new player tries to start a game, the Machine stops them: the walk to the door halts with a jolt, what they chose is scratched out,
+// the Tavern's lights go out one by one, and his eyes open in the dark. Afterwards they get what they pressed, unless they asked to be taught.
+function tutStopThem(b){
+  if (document.getElementById("machine") || document.getElementById("stopx")) return; store.set("tutAsk", 0);
+  const me = $("#menu"), x = document.createElement("div"); x.id = "stopx"; document.body.appendChild(x); const dim = ["sw", "sd", "sk"].map(c => { const e = document.createElement("div"); e.className = "stq " + c; return e; }); if (!MENU_REDUCED) $("#dlcv").after(...dim);
+  const ask = () => machineIntro(a => {
+      x.remove(); dim.forEach(e => e.remove()); me.classList.remove("stopd", "stopq"); b.classList.remove("struck"); if (b.blur) b.blur();   // behind him, before he lets the picture back in
+      if (a === 1){ store.set("machineMet", 1); tutRun(0); } else b.click();
+    }, ["One moment, Patron.", "I do not believe we have met. Have you played with these cards before?"],
+    [["Teach me", 1, () => [...MACHINE_FIRST.slice(1, 5), ...TUT_HELLO]], ["I know how to play", 0]], !MENU_REDUCED);
+  if (MENU_REDUCED) return ask();
+  const r = b.getBoundingClientRect(), W = r.width + r.height * .9, H = r.height, cut = (y0, y1, w, sd) => {   // one stroke of a dry brush, thick in the middle, ragged at the ends
+    const n = 26, up = [], dn = []; for (let i = 0; i <= n; i++){ const t = i / n, cx = W * t, cy = H * (y0 + (y1 - y0) * t) + Math.sin(t * 5 + sd) * H * .025, q = w * H * Math.pow(Math.sin(Math.PI * Math.min(.97, t * .9 + .07)), .55), j = k => (Math.abs(Math.sin((i + k) * 12.9898 + sd * 78.233) * 43758.5453) % 1 - .5) * H * .05; up.push([cx, cy - q / 2 + j(1)]); dn.unshift([cx, cy + q / 2 + j(40)]); }
+    return `<path d="M${up.concat(dn).map(p => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L")}Z"/>`; };
+  x.innerHTML = `<svg class="s1" style="left:${r.left - H * .45}px;top:${r.top}px" width="${W}" height="${H}">${cut(.70, .36, .17, 1)}</svg><svg class="s2" style="left:${r.left - H * .45}px;top:${r.top}px" width="${W}" height="${H}">${cut(.34, .74, .13, 5)}</svg>`;
+  b.classList.add("struck"); me.classList.add("stopd"); x.classList.add("on"); setTimeout(() => me.classList.add("stopq"), 360); setTimeout(ask, 2050);
 }
 
 function createAiRoom(){ return createAiRoomReal(); }
