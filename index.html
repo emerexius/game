@@ -7884,7 +7884,7 @@ $("#mm").onclick = () => show("menu");
 /* ---- music: four layers always playing in step, only one audible; changes cross-fade ---- */
 // Two battle tracks (catch22 = main, Day/Night = tense moments) are edited to sit together: same key, tempos in a 3:2 ratio, matching loudness
 // and loops that are exactly 36 "blocks" long, so their block lines (one block = 5.486 s = 2 bars of one = 3 bars of the other) always line up.
-const MUS = { err: [], names: ["battle_main", "battle_intense", "theme_menu_lofi", "theme_tavern_dark"], pair: [0, 0, 1, 2], fade: 0.7, BLOCK: 60 / 110 * 8, hold: 14, sw: 0, lvl: [.56, .56, 1, .5],   // lvl: the edited battle tracks are about 5 dB hotter than the menu theme, so they are turned down to match
+const MUS = { why: {}, have: [], stuck: 0, quiet: 0, names: ["battle_main", "battle_intense", "theme_menu_lofi", "theme_tavern_dark"], pair: [0, 0, 1, 2], fade: 0.7, BLOCK: 60 / 110 * 8, hold: 14, sw: 0, lvl: [.56, .56, 1, .5],   // lvl: the edited battle tracks are about 5 dB hotter than the menu theme, so they are turned down to match
   ac: null, master: null, bufs: [], gains: [], srcs: [], t0: [0, 0, 0], cur: -1, loading: false, ready: false, fadeIn: 2.5, vol: +(store.get("cg-vol") ?? 70), mute: !!store.get("cg-mute") };
 
 // Set music volume (optionally ramping smoothly).
@@ -7896,37 +7896,62 @@ function musVolume(ramp){
   }
   $("#mute").textContent = MUS.mute ? "Music off" : "Music on"; $("#vol").value = MUS.vol; }
 
-// Fetch and decode the music tracks.
+// Fetch and decode the music tracks. Each one loads on its own: if one is missing or broken, another plays in its place and the rest carry on.
+const MUS_WEB = "https://emerexius.github.io/game/", MUS_SUB = [1, 0, 3, 2];
 async function musLoad(){
   if (MUS.loading || BOT) return; MUS.loading = true;
   try {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    MUS.ac = new AC(); MUS.master = MUS.ac.createGain(); MUS.master.gain.value = 0; MUS.master.connect(MUS.ac.destination);
+    MUS.ac = new AC(); if (MUS.ac.sampleRate > 48000) try { const a = new AC({ sampleRate: 48000 }); MUS.ac.close(); MUS.ac = a; } catch (_) {}   // a very high-rate sound card would make the decoded music take four times the memory or more
+    MUS.master = MUS.ac.createGain(); MUS.master.gain.value = 0; MUS.master.connect(MUS.ac.destination);
     sfxLoad();   // effects load on their own, so they still work if a music file is missing
-    MUS.bufs = await Promise.all(MUS.names.map(musFetch));
+  } catch (e) { console.warn("audio unavailable", e); return; }
+  let got = [];
+  for (let n = 0; n < 8; n++){ got = await Promise.all(MUS.names.map(x => musFetch(x).catch(() => null))); if (got.some(Boolean)) break; await new Promise(r => setTimeout(r, 4000 + n * 4000)); }
+  if (!got.some(Boolean)) return;
+  try {
+    MUS.have = got.map(Boolean); MUS.bufs = got.map((b, i) => b || got[MUS_SUB[i]] || got.find(Boolean));
     MUS.gains = MUS.bufs.map(() => { const g = MUS.ac.createGain(); g.gain.value = 0; g.connect(MUS.master); return g; });
     const now = MUS.ac.currentTime + 0.1;
     MUS.t0 = [now, now, now];
     MUS.srcs = MUS.bufs.map((b, i) => musSrc(i, now, 0));
     MUS.ready = true; musVolume(); musCheck(); if (MUS.gest) musGo();
+    if (MUS.have.includes(false)) setTimeout(musMend, 15000, 1);
   } catch (e) { console.warn("music unavailable", e); MUS.ready = false; }
 }
+// Try again for the tracks that are missing, and slip each one in when it isn't the one being heard.
+async function musMend(n){
+  for (let i = 0; i < MUS.names.length; i++) if (!MUS.have[i] && MUS.cur !== i) try {
+    const b = await musFetch(MUS.names[i]); if (MUS.cur === i) continue;
+    MUS.bufs[i] = b; MUS.have[i] = true; try { MUS.srcs[i].stop(); } catch (_) {}
+    const w = MUS.ac.currentTime + .05; MUS.srcs[i] = musSrc(i, w, Math.max(0, w - MUS.t0[MUS.pair[i]]) % b.duration);
+  } catch (_) {}
+  if (MUS.have.includes(false) && n < 10) setTimeout(musMend, 20000 * n, n + 1);
+}
 
-// Fetch + decode one music track: .ogg first where the browser can play it, then .mp3 (and the other way round), so one missing format doesn't silence everything.
+// Fetch + decode one music track: .ogg first where the browser can play it, then .mp3 (and the other way round); if this copy of the game has neither, the published copy online.
 async function musFetch(n){
   const ogg = !!document.createElement("audio").canPlayType('audio/ogg; codecs="vorbis"'), order = ogg ? ["ogg", "mp3"] : ["mp3", "ogg"]; let why = "";
-  for (const e of order){
-    try { const r = await fetch(`music/${n}.${e}?v=7`); if (!r.ok){ why += ` ${n}.${e}: not found (HTTP ${r.status});`; continue; } return await MUS.ac.decodeAudioData(await r.arrayBuffer()); }
-    catch (x){ why += ` ${n}.${e}: ${(x && x.message) || "could not be read"};`; }
+  for (const from of ["", MUS_WEB]) for (const e of order){
+    try { const r = await fetch(`${from}music/${n}.${e}?v=7`); if (!r.ok){ why += ` ${from ? "online " : ""}${n}.${e}: not found (HTTP ${r.status});`; continue; } const b = await MUS.ac.decodeAudioData(await r.arrayBuffer()); MUS.why[n] = ""; return b; }
+    catch (x){ why += ` ${from ? "online " : ""}${n}.${e}: ${(x && x.message) || "could not be read"};`; }
   }
-  MUS.err.push(why.trim()); throw new Error("Music file missing: " + n);
+  MUS.why[n] = why.trim(); throw new Error("Music file missing: " + n);
+}
+// Once a second: if the music should be heard but isn't, bring it back.
+function musWatch(){
+  if (!MUS.ready || !MUS.started) return;
+  if (MUS.ac.state === "suspended") MUS.ac.resume();
+  if (MUS.fx && !MUS.cutEnd){ if (++MUS.stuck > 15){ MUS.stuck = 0; musResume(1.5, true); } return; } MUS.stuck = 0;   // a final-blow slow-down that never reached its blow
+  if (MUS.fx || MUS.mute || !MUS.vol || MUS.master.gain.value > .0004){ MUS.quiet = 0; return; }
+  if (++MUS.quiet > 6){ MUS.quiet = 0; musVolume(1.5); }
 }
 // A line in Settings that says what the audio system is doing (and which files it couldn't find), to make problems easy to spot.
 function audioStat(){
   const el = document.getElementById("audiostat"); if (!el || !$("#st").classList.contains("on")) return;
   const n = Object.keys(SFXN).length, ok = Object.keys(SFX.bufs).length;
   el.textContent = `Audio build 7. ` + (BOT ? "" : !MUS.ac ? "Audio starts after your first click on the page. " :
-    `Sound: ${MUS.ac.state}. Music: ${MUS.ready ? "loaded" : MUS.err.length ? "FAILED - " + MUS.err.join(" ") : "loading…"}. Effects: ${ok}/${n} files loaded${(SFX.miss || []).length ? " (missing: " + SFX.miss.join(", ") + ")" : ""}; ${SFX.n || 0} played so far${SFX.last ? " (last: " + SFX.last + ")" : ""}, effects volume ${SFX.vol}.`);
+    `Sound: ${MUS.ac.state}. Music: ${MUS.mute ? "switched OFF with the button above, " : !MUS.vol ? "volume is at 0, " : ""}${MUS.ready ? MUS.have.filter(Boolean).length + "/4 loaded" : "loading…"}${Object.values(MUS.why).some(Boolean) ? " (problem: " + Object.values(MUS.why).filter(Boolean).join(" ") + ")" : ""}. Effects: ${ok}/${n} files loaded${(SFX.miss || []).length ? " (missing: " + SFX.miss.join(", ") + ")" : ""}; ${SFX.n || 0} played so far${SFX.last ? " (last: " + SFX.last + ")" : ""}, effects volume ${SFX.vol}.`);
 }
 setInterval(audioStat, 1000);
 
@@ -7986,7 +8011,7 @@ function musCheck(){
   MUS.cur = w; MUS.sw = now;
 }
 // The music choice depends on the game state, which can change without a redraw (a star character dying, the score moving): re-check regularly.
-setInterval(() => { try { musCheck(); } catch (_) {} }, 1000);
+setInterval(() => { try { musCheck(); } catch (_) {} try { musWatch(); } catch (_) {} }, 1000);
 // Sound effects. Four are files (music/P_...); the voices, the Tarot heartbeat, the roar of the last blow and the Ultima entrances are made in the code. Every other place that can make a sound is silent until there is a file for it:
 // SND("clash/hit_heavy") plays sfx/clash/hit_heavy.mp3 (or .ogg, .wav) if manifest.json lists it. See sfx/SOUND_NAMES.txt.
 const SFXN = { blood: "music/P_Blood_draw_1.mp3", card: "music/P_Card_Draw_1.mp3", impact: "music/P_Final_Impact.mp3", charge: "music/P_Final_Charge.mp3" };
